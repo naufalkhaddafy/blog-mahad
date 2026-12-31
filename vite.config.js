@@ -19,8 +19,12 @@ export default defineConfig({
     },
     server: {
         host: '0.0.0.0',
+        origin: 'https://kis.codepai.my.id',
         hmr: {
-            host: 'localhost',
+            host: 'kis.codepai.my.id',
+            protocol: 'wss',
+            clientPort: 443,
+            path: '/vite-ws',
         },
         watch: {
             usePolling: true,
