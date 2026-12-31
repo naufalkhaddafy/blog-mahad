@@ -1,16 +1,24 @@
+name: blog-mahad-dev
+
 services:
     app:
         build:
             context: .
             dockerfile: docker/dev/Dockerfile
         image: blog-mahad:dev
-        container_name: blog-mahad
+        container_name: blog-mahad-dev
+        healthcheck:
+            test: ["CMD-SHELL", "curl -f http://localhost:80/ || exit 1"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 60s
         volumes:
             - .:/app
         # Auto install, migrate, then start Octane in watch mode
-        command: sh -c "composer install && php artisan migrate --force && php artisan octane:start --server=frankenphp --host=0.0.0.0 --port=80 --admin-port=2019 --watch"
+        command: sh -c "git config --global --add safe.directory /app && composer install && php artisan migrate --force && exec frankenphp php-server -r /app/public"
         ports:
-            - '8081:80'
+            - '18081:80'
         restart: unless-stopped
         env_file:
             - .env
@@ -25,11 +33,17 @@ services:
 
     reverb:
         image: blog-mahad:dev
-        container_name: blog-mahad-reverb
+        container_name: blog-mahad-dev-reverb
+        healthcheck:
+            test: ["CMD-SHELL", "curl -f http://localhost:8080/ || exit 1"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 60s
         # Start Reverb server
         command: php artisan reverb:start --host=0.0.0.0 --port=8080 --debug
         ports:
-            - '8080:8080'
+            - '18080:8080'
         volumes:
             - .:/app
         env_file:
@@ -40,7 +54,13 @@ services:
 
     vite:
         image: blog-mahad:dev
-        container_name: blog-mahad-vite
+        container_name: blog-mahad-dev-vite
+        healthcheck:
+            test: ["CMD-SHELL", "curl -f http://localhost:5173/ || exit 1"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 180s
         command: sh -c "npm install && npm run dev"
         ports:
             - '5173:5173'
@@ -53,7 +73,12 @@ services:
 
     scheduler:
         image: blog-mahad:dev
-        container_name: blog-mahad-scheduler
+        container_name: blog-mahad-dev-scheduler
+        healthcheck:
+            test: ["CMD-SHELL", "pgrep -f 'schedule:work' || exit 1"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
         command: php artisan schedule:work
         volumes:
             - .:/app
@@ -66,7 +91,12 @@ services:
 
     queue:
         image: blog-mahad:dev
-        container_name: blog-mahad-queue
+        container_name: blog-mahad-dev-queue
+        healthcheck:
+            test: ["CMD-SHELL", "pgrep -f horizon || exit 1"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
         command: php artisan horizon
         volumes:
             - .:/app
@@ -79,7 +109,7 @@ services:
 
     mariadb:
         image: mariadb:11
-        container_name: mariadb
+        container_name: blog-mahad-dev-mariadb
         volumes:
             - db_data:/var/lib/mysql
         command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --skip-name-resolve
@@ -92,23 +122,23 @@ services:
 
     phpmyadmin:
         image: phpmyadmin/phpmyadmin
-        container_name: phpmyadmin
+        container_name: blog-mahad-dev-phpmyadmin
         environment:
             - PMA_HOST=mariadb
             - PMA_PORT=3306
             - PMA_USER=root
             - PMA_PASSWORD=root
         ports:
-            - '8082:80'
+            - '18082:80'
         restart: unless-stopped
         depends_on:
             - mariadb
 
     redis:
         image: redis:alpine
-        container_name: redis
+        container_name: blog-mahad-dev-redis
         ports:
-            - '6379:6379'
+            - '16380:6379'
         restart: unless-stopped
 
 volumes:
