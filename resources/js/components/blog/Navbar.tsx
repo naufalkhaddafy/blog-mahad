@@ -2,7 +2,7 @@ import { useAppearance } from '@/hooks/use-appearance';
 import useBookmark from '@/hooks/useBookmark';
 import { asset, getLimitTextContent } from '@/lib/utils';
 // @ts-ignore
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Bookmark, BookOpenText, ChevronDown, Menu, Moon, Search, Sun, Trash } from 'lucide-react';
 import { useState } from 'react';
 import { SearchModal } from './SearchModal';
@@ -64,6 +64,7 @@ export const Navbar = () => {
     const { appearance, updateAppearance } = useAppearance();
     const [openBookmark, setOpenBookmark] = useState<boolean>(false);
     const [searchOpen, setSearchOpen] = useState(false);
+    const { url: currentUrl } = usePage();
 
     const { bookmarks, removeBoomark } = useBookmark();
 
@@ -90,7 +91,7 @@ export const Navbar = () => {
                                 loading="lazy"
                             />
                             <div className="flex flex-col">
-                                <h5 className="text-sm font-semibold xl:text-xl">
+                                <h5 className="font-heading text-sm font-semibold xl:text-xl">
                                     Kajian Islam Sangatta
                                 </h5>
                             </div>
@@ -104,7 +105,9 @@ export const Navbar = () => {
                         {dataNav.map((data, index) => (
                             <li
                                 key={index}
-                                className="group relative flex cursor-pointer items-center gap-1 rounded-md px-2 py-2 text-sm font-semibold transition-normal duration-500 ease-in-out hover:bg-green-800/50"
+                                className={`group relative flex cursor-pointer items-center gap-1 rounded-md px-2 py-2 text-sm font-semibold transition-normal duration-500 ease-in-out hover:bg-green-800/50 ${
+                                    data.url && currentUrl === data.url ? 'text-gold' : ''
+                                }`}
                                 onClick={() =>
                                     setActiveDropdown(activeDropdown === index ? null : index)
                                 }
@@ -137,7 +140,7 @@ export const Navbar = () => {
                                         />
                                         {/* Dropdown */}
                                         <div
-                                            className={`absolute top-12 left-0 z-10 w-48 flex-col overflow-hidden rounded-md bg-white shadow-lg transition-all duration-500 ${
+                                            className={`absolute top-12 left-0 z-10 w-48 flex-col overflow-hidden rounded-md border border-border bg-card shadow-lg transition-all duration-300 ${
                                                 activeDropdown === index
                                                     ? 'max-h-screen'
                                                     : 'max-h-0'
@@ -147,7 +150,7 @@ export const Navbar = () => {
                                                 <Link
                                                     key={subIndex}
                                                     href={sub.url}
-                                                    className="block px-4 py-2 text-black hover:bg-gray-200 hover:text-green-700"
+                                                    className="block px-4 py-2 text-card-foreground hover:bg-muted hover:text-primary"
                                                 >
                                                     {sub.name}
                                                 </Link>
@@ -190,7 +193,7 @@ export const Navbar = () => {
                                         }
                                     }}
                                 ></div>
-                                <div className="fixed top-18 right-1/2 w-[97vw] translate-x-1/2 rounded-lg border-1 bg-white px-2 py-3 opacity-100 shadow-2xl transition-all transition-discrete duration-500 md:absolute md:top-15 md:-right-1 md:w-[600px] md:translate-x-0 md:p-4 dark:bg-gray-800 starting:opacity-0">
+                                <div className="fixed top-18 right-1/2 w-[97vw] translate-x-1/2 rounded-lg border-1 bg-card px-2 py-3 opacity-100 shadow-2xl transition-all transition-discrete duration-500 md:absolute md:top-15 md:-right-1 md:w-[600px] md:translate-x-0 md:p-4 starting:opacity-0">
                                     <div className="grid gap-3 overflow-hidden">
                                         <span className="text-primary flex items-center justify-between rounded-3xl p-1 text-sm font-bold md:p-3 dark:text-green-500">
                                             <p>Daftar Bacaan</p>
@@ -216,7 +219,7 @@ export const Navbar = () => {
                                                                     loading="lazy"
                                                                     className="aspect-square w-20 rounded-2xl object-cover md:aspect-video md:w-30"
                                                                 />
-                                                                <p className="md:text-md p-2 text-sm text-black dark:text-white">
+                                                                <p className="md:text-md p-2 text-sm text-foreground">
                                                                     {getLimitTextContent(
                                                                         data.title,
                                                                         100,
