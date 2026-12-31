@@ -27,7 +27,7 @@ export const Banner = ({ bannerData }: { bannerData: BannerProps[] }) => {
                     {bannerData.map((value, index) => (
                         <SwiperSlide key={index}>
                             <Link href={value.url || ''}>
-                                <div className="h-full bg-green-600 text-center align-middle">
+                                <div className="h-full bg-primary text-center align-middle">
                                     <img
                                         src={value.image}
                                         alt={value.title}

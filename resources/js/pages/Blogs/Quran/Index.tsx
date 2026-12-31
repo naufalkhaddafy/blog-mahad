@@ -1,5 +1,4 @@
 import { Container } from '@/components/Container';
-import { ScrollReveal } from '@/components/ScrollReveal';
 import { QuranWidget } from '@/components/blog/QuranWidget';
 import BlogLayout from '@/layouts/BlogLayout';
 import { BreadcrumbItem } from '@/types';
@@ -23,7 +22,7 @@ const steps = {
         {
             icon: Chrome,
             title: 'Buka di Chrome ',
-            desc: (<>Buka link berikut menggunakan browser Chrome di HP Android kamu. <a href="https://quran-app.kajianislamsangatta.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-green-600 underline hover:text-green-500 dark:text-green-400">Klik disini</a></>),
+            desc: (<>Buka link berikut menggunakan browser Chrome di HP Android kamu. <a href="https://quran-app.kajianislamsangatta.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline hover:text-primary/80">Klik disini</a></>),
         },
         {
             icon: EllipsisVertical,
@@ -40,7 +39,7 @@ const steps = {
         {
             icon: Smartphone,
             title: 'Buka di Safari ',
-            desc: (<>Buka link berikut menggunakan browser Safari di iPhone/iPad kamu. <a href="https://quran-app.kajianislamsangatta.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-green-600 underline hover:text-green-500 dark:text-green-400">Klik disini</a></>),
+            desc: (<>Buka link berikut menggunakan browser Safari di iPhone/iPad kamu. <a href="https://quran-app.kajianislamsangatta.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline hover:text-primary/80">Klik disini</a></>),
         },
         {
             icon: Share,
@@ -70,28 +69,28 @@ const Index = () => {
             </Head>
             <Container className="max-w-5xl py-10">
                 <header className="mb-10 text-center lg:text-left">
-                    <ScrollReveal variant="fade-up">
-                        <h1 className="text-primary text-3xl font-bold lg:text-4xl dark:text-green-600">
+                        <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                            Fitur Digital
+                        </p>
+                        <h1 className="font-heading text-3xl font-bold text-foreground lg:text-4xl">
                             Al-Quran Digital
                         </h1>
-                        <p className="mt-2 text-gray-500 lg:text-lg">
+                        <p className="mt-2 text-muted-foreground lg:text-lg">
                             Membaca dan Mendengarkan Kalamullah secara Online
                         </p>
-                    </ScrollReveal>
                 </header>
                 {/* Install to Home Screen Section */}
                 <section className="mb-20">
-                    <ScrollReveal variant="fade-up" delay={300}>
-                        <div className="rounded-2xl border border-gray-200 bg-gradient-to-br from-green-50 to-emerald-50 p-6 shadow-sm sm:p-8 dark:border-gray-700 dark:from-gray-800 dark:to-gray-900">
+                        <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
                             <div className="mb-6 flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
-                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-600 text-white shadow-lg shadow-green-600/30">
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                                     <MonitorSmartphone className="h-6 w-6" />
                                 </div>
                                 <div>
-                                    <h2 className="text-xl font-bold text-gray-900 sm:text-2xl dark:text-white">
+                                    <h2 className="font-heading text-xl font-bold text-foreground sm:text-2xl">
                                         Install Sekarang di HP Antum
                                     </h2>
-                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                    <p className="text-sm text-muted-foreground">
                                         Akses Al-Quran lebih cepat langsung dari layar utama tanpa gangguan iklan
                                     </p>
                                 </div>
@@ -101,10 +100,10 @@ const Index = () => {
                             <div className="mb-4 flex gap-2 md:hidden">
                                 <button
                                     onClick={() => setActiveTab('android')}
-                                    className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
+                                    className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors duration-150 ${
                                         activeTab === 'android'
-                                            ? 'bg-green-600 text-white shadow-md shadow-green-600/30'
-                                            : 'bg-white/60 text-gray-600 hover:bg-white dark:bg-gray-700/60 dark:text-gray-300 dark:hover:bg-gray-700'
+                                            ? 'bg-primary text-primary-foreground'
+                                            : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                                     }`}
                                 >
                                     <Chrome className="h-4 w-4" />
@@ -112,10 +111,10 @@ const Index = () => {
                                 </button>
                                 <button
                                     onClick={() => setActiveTab('ios')}
-                                    className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-300 ${
+                                    className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors duration-150 ${
                                         activeTab === 'ios'
-                                            ? 'bg-green-600 text-white shadow-md shadow-green-600/30'
-                                            : 'bg-white/60 text-gray-600 hover:bg-white dark:bg-gray-700/60 dark:text-gray-300 dark:hover:bg-gray-700'
+                                            ? 'bg-primary text-primary-foreground'
+                                            : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                                     }`}
                                 >
                                     <Apple className="h-4 w-4" />
@@ -125,24 +124,24 @@ const Index = () => {
 
                             {/* Mobile Tab Content */}
                             <div className="md:hidden">
-                                <div className="rounded-xl border border-green-200 bg-white/80 p-5 backdrop-blur-sm dark:border-gray-600 dark:bg-gray-800/80">
-                                    <h3 className="mb-4 flex items-center gap-2 font-semibold text-gray-800 dark:text-gray-200">
-                                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900/40">
-                                            <Smartphone className="h-4 w-4 text-green-700 dark:text-green-400" />
+                                <div className="rounded-lg border border-border bg-background p-5">
+                                    <h3 className="mb-4 flex items-center gap-2 font-semibold text-foreground">
+                                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-secondary">
+                                            <Smartphone className="h-4 w-4 text-primary" />
                                         </span>
                                         {activeTab === 'android' ? 'Android (Chrome)' : 'iPhone / iPad (Safari)'}
                                     </h3>
                                     <ol className="space-y-3">
                                         {steps[activeTab].map((step, i) => (
                                             <li key={i} className="flex items-start gap-3">
-                                                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">
+                                                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
                                                     {i + 1}
                                                 </span>
                                                 <div>
-                                                    <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                                                    <p className="text-sm font-medium text-foreground">
                                                         {step.title}
                                                     </p>
-                                                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                    <p className="text-xs text-muted-foreground">
                                                         {step.desc}
                                                     </p>
                                                 </div>
@@ -155,24 +154,24 @@ const Index = () => {
                             {/* Desktop Grid (side by side) */}
                             <div className="hidden gap-6 md:grid md:grid-cols-2">
                                 {/* Android */}
-                                <div className="rounded-xl border border-green-200 bg-white/80 p-5 backdrop-blur-sm dark:border-gray-600 dark:bg-gray-800/80">
-                                    <h3 className="mb-4 flex items-center gap-2 font-semibold text-gray-800 dark:text-gray-200">
-                                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900/40">
-                                            <Smartphone className="h-4 w-4 text-green-700 dark:text-green-400" />
+                                <div className="rounded-lg border border-border bg-background p-5">
+                                    <h3 className="mb-4 flex items-center gap-2 font-semibold text-foreground">
+                                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-secondary">
+                                            <Smartphone className="h-4 w-4 text-primary" />
                                         </span>
                                         Android (Chrome)
                                     </h3>
                                     <ol className="space-y-3">
                                         {steps.android.map((step, i) => (
                                             <li key={i} className="flex items-start gap-3">
-                                                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">
+                                                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
                                                     {i + 1}
                                                 </span>
                                                 <div>
-                                                    <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                                                    <p className="text-sm font-medium text-foreground">
                                                         {step.title}
                                                     </p>
-                                                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                    <p className="text-xs text-muted-foreground">
                                                         {step.desc}
                                                     </p>
                                                 </div>
@@ -182,24 +181,24 @@ const Index = () => {
                                 </div>
 
                                 {/* iOS */}
-                                <div className="rounded-xl border border-green-200 bg-white/80 p-5 backdrop-blur-sm dark:border-gray-600 dark:bg-gray-800/80">
-                                    <h3 className="mb-4 flex items-center gap-2 font-semibold text-gray-800 dark:text-gray-200">
-                                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900/40">
-                                            <Smartphone className="h-4 w-4 text-green-700 dark:text-green-400" />
+                                <div className="rounded-lg border border-border bg-background p-5">
+                                    <h3 className="mb-4 flex items-center gap-2 font-semibold text-foreground">
+                                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-secondary">
+                                            <Smartphone className="h-4 w-4 text-primary" />
                                         </span>
                                         iPhone / iPad (Safari)
                                     </h3>
                                     <ol className="space-y-3">
                                         {steps.ios.map((step, i) => (
                                             <li key={i} className="flex items-start gap-3">
-                                                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">
+                                                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
                                                     {i + 1}
                                                 </span>
                                                 <div>
-                                                    <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                                                    <p className="text-sm font-medium text-foreground">
                                                         {step.title}
                                                     </p>
-                                                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                    <p className="text-xs text-muted-foreground">
                                                         {step.desc}
                                                     </p>
                                                 </div>
@@ -209,16 +208,13 @@ const Index = () => {
                                 </div>
                             </div>
 
-                            <p className="mt-5 text-center text-xs text-gray-400 dark:text-gray-500">
-                                Setelah di-install, antum bisa membuka Al-Quran Digital langsung dari ikon di layar utama HP — tanpa perlu buka browser lagi ✨
+                            <p className="mt-5 text-center text-xs text-muted-foreground">
+                                Setelah di-install, antum bisa membuka Al-Quran Digital langsung dari ikon di layar utama HP — tanpa perlu buka browser lagi
                             </p>
                         </div>
-                    </ScrollReveal>
                 </section>
                 <section className="mb-20">
-                    <ScrollReveal variant="fade-up" delay={200}>
                         <QuranWidget />
-                    </ScrollReveal>
                 </section>
             </Container>
         </>
