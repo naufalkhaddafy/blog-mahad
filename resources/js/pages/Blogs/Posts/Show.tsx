@@ -68,11 +68,11 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                 <link rel="canonical" href={shareUrl} />
             </Head>
             <div
-                className={`${progress ? 'fixed' : 'hidden'} top-0 z-30 m-0 w-full bg-gray-300 transition-all duration-900`}
+                className={`${progress ? 'fixed' : 'hidden'} top-0 z-30 m-0 w-full bg-border transition-all duration-150`}
             >
                 <div
                     style={{ width: `${completion}%` }}
-                    className="h-1 rounded-sm bg-green-700 transition-normal lg:h-1.5"
+                    className="h-1 rounded-sm bg-primary transition-all duration-150 lg:h-1.5"
                 />
             </div>
             <Container className="max-w-5xl py-5">
@@ -84,15 +84,18 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                                 <Badge key={index + 1}>{dataTags.label}</Badge>
                             ))}
                         </div>
-                        <h1 className="py-8 text-2xl font-bold lg:text-5xl"> {post.title}</h1>
-                        <div className="mb-5 flex items-center justify-between gap-2 border-y-1 px-3 py-3 font-medium lg:px-1">
+                        <h1 className="font-heading py-8 text-2xl font-bold lg:text-5xl">
+                            {' '}
+                            {post.title}
+                        </h1>
+                        <div className="mb-5 flex items-center justify-between gap-2 border-y border-border px-3 py-3 font-medium lg:px-1">
                             <div className="flex items-center gap-2 font-medium">
                                 <div className="flex items-center gap-1">
                                     <CircleUserRound size={15} />
                                     <p className="text-sm">{post.user?.name}</p>
                                 </div>
-                                <div className="flex items-center gap-1 text-xs text-gray-500 lg:text-sm">
-                                    <span className="text-gray-700">
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground lg:text-sm">
+                                    <span>
                                         <CircleSmall size={8} />
                                     </span>
                                     {post.created_at}
@@ -100,13 +103,13 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                             </div>
                             <div className="flex items-center gap-4">
                                 <div className="flex items-center gap-1 text-sm">
-                                    <ChartLine className="size-4 text-gray-500 lg:size-5" />
-                                    <p className="text-sm text-green-500">{post.views}</p>
+                                    <ChartLine className="size-4 lg:size-5" />
+                                    <p className="text-sm">{post.views}</p>
                                 </div>
                                 <div className="flex items-center gap-1">
                                     {isBookmarked ? (
                                         <BookmarkCheck
-                                            className="size-6 cursor-pointer text-green-500 transition-all duration-500 hover:scale-130 active:scale-130 lg:size-7"
+                                            className="size-6 cursor-pointer text-primary lg:size-7"
                                             onClick={(e) => {
                                                 e.preventDefault();
                                                 removeBoomark(post.slug);
@@ -114,7 +117,7 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                                         />
                                     ) : (
                                         <BookmarkPlus
-                                            className="size-6 cursor-pointer text-green-500 transition-all duration-500 hover:scale-130 active:scale-130 lg:size-7"
+                                            className="size-6 cursor-pointer text-primary lg:size-7"
                                             onClick={(e) => {
                                                 e.preventDefault();
                                                 e.stopPropagation();
@@ -146,7 +149,7 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                         />
                     </section>
                     <footer className="py-5">
-                        <div className="flex items-center gap-2 border-y-1 py-3 font-medium lg:gap-5">
+                        <div className="flex items-center gap-2 border-y border-border py-3 font-medium lg:gap-5">
                             <div className="flex items-center gap-2">
                                 <Share2 className="size-4 lg:size-5" />
                                 <p className="text-sm lg:text-lg">Share</p>
@@ -164,7 +167,7 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                             })}
                             className="col-span-2 lg:col-span-1"
                         >
-                            <div className="col-span-2 flex h-full items-center justify-start gap-2 rounded-lg p-2 transition-all duration-300 hover:border-1 hover:border-green-500 lg:col-span-1">
+                            <div className="col-span-2 flex h-full items-center justify-start gap-2 rounded-lg p-2 transition-colors duration-150 hover:border hover:border-primary/50 lg:col-span-1">
                                 <span>
                                     <ArrowLeft />
                                 </span>
@@ -181,7 +184,7 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                             })}
                             className="col-span-2 lg:col-span-1"
                         >
-                            <div className="col-span-2 flex h-full items-center justify-end gap-2 rounded-lg p-2 transition-all duration-300 hover:border-1 hover:border-green-500 lg:col-span-1">
+                            <div className="col-span-2 flex h-full items-center justify-end gap-2 rounded-lg p-2 transition-colors duration-150 hover:border hover:border-primary/50 lg:col-span-1">
                                 <h2 className="text-md">{nextPost?.title}</h2>
                                 <span>
                                     <ArrowRight />
@@ -194,7 +197,10 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                 </section>
                 {/* Artikel Terkait */}
                 <section className="py-10">
-                    <h2 className="relative h-fit w-auto text-xl font-extrabold text-green-700 after:absolute after:-bottom-3 after:left-0 after:h-1 after:w-[60px] after:rounded-2xl after:bg-green-500 after:content-[''] lg:text-2xl">
+                    <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                        Terkait
+                    </p>
+                    <h2 className="font-heading mt-1 text-xl font-bold text-foreground lg:text-2xl">
                         Artikel Terkait
                     </h2>
                     <div className="grid gap-5 py-10">

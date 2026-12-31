@@ -4,7 +4,6 @@ import { CardList } from '@/components/blog/CardList';
 import { EmptyPost } from '@/components/blog/EmptyPost';
 import { SkeletonCardGrid, SkeletonCardList } from '@/components/blog/SkeletonCards';
 import { Container } from '@/components/Container';
-import { ScrollReveal } from '@/components/ScrollReveal';
 import { MultiSelect } from '@/components/multi-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,7 +29,7 @@ import { PostProps } from '@/pages/Posts/Partials/Type';
 import { TagPropsSelect } from '@/pages/Tags/Partials/Type';
 import { BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Dot, Grid2x2, RotateCcw, Rows3 } from 'lucide-react';
+import { Grid2x2, RotateCcw, Rows3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface PaginationMeta {
@@ -142,34 +141,32 @@ const List = ({
                 ></meta>
             </Head>
             <Container className="max-w-5xl pt-5">
-                <header className="border-b-2 pb-10">
+                <header className="border-b border-border pb-10">
                     <h1 className="sr-only">{convertToTitle() || 'Belajar Islam'}</h1>
 
-                    <ScrollReveal variant="fade-up">
-                        <div className="flex flex-wrap items-center justify-between gap-5 pb-5 lg:pb-10">
-                            <div>
-                                <h2 className="text-primary text-3xl font-bold dark:text-green-600">
-                                    Belajar Islam
-                                </h2>
-                                <p className="flex items-center text-sm text-gray-500 lg:text-lg">
-                                    Media Belajar Islam Sesuai Al-Qur'an & Sunnah
-                                    <span aria-hidden="true">
-                                        <Dot className="size-8 animate-pulse text-green-700 dark:text-green-400" />
-                                    </span>
-                                </p>
-                            </div>
-                            <div className="w-full lg:w-2/5">
-                                <Input
-                                    name="search"
-                                    placeholder="Cari di sini..."
-                                    type="search"
-                                    className="lg:text-md w-full lg:py-5"
-                                    value={filter.search}
-                                    onChange={(e) => search('search', e.target.value)}
-                                ></Input>
-                            </div>
+                    <div className="flex flex-wrap items-center justify-between gap-5 pb-5 lg:pb-10">
+                        <div>
+                            <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+                                Belajar Islam
+                            </p>
+                            <h2 className="font-heading mt-1 text-3xl font-bold text-foreground">
+                                {convertToTitle() || 'Belajar Islam'}
+                            </h2>
+                            <p className="text-sm text-muted-foreground lg:text-lg">
+                                Media Belajar Islam Sesuai Al-Qur'an & Sunnah
+                            </p>
                         </div>
-                    </ScrollReveal>
+                        <div className="w-full lg:w-2/5">
+                            <Input
+                                name="search"
+                                placeholder="Cari di sini..."
+                                type="search"
+                                className="lg:text-md w-full lg:py-5"
+                                value={filter.search}
+                                onChange={(e) => search('search', e.target.value)}
+                            ></Input>
+                        </div>
+                    </div>
                     <div className="grid grid-cols-2 gap-5 lg:grid-cols-3">
                         <div className="w-full">
                             <Select
@@ -228,13 +225,13 @@ const List = ({
                     <div className="flex items-center justify-between">
                         <div>
                             <h3 className="pt-5 text-lg font-bold">Hasil pencarian</h3>
-                            <p className="text-xs text-gray-500 lg:text-sm">
+                            <p className="text-xs text-muted-foreground lg:text-sm">
                                 Menampilkan {meta.from} - {meta.to} dari
-                                <span className="font-bold text-green-600"> {meta.total}</span>
+                                <span className="font-bold text-primary"> {meta.total}</span>
                             </p>
                         </div>
                         <Button
-                            className="flex items-center gap-2 bg-transparent text-gray-600 shadow-none hover:bg-transparent hover:text-green-700"
+                            className="flex items-center gap-2 bg-transparent text-muted-foreground shadow-none hover:bg-transparent hover:text-primary"
                             onClick={() => setListStyle(!listStyle)}
                         >
                             {listStyle ? <Rows3 /> : <Grid2x2 />}
@@ -255,25 +252,23 @@ const List = ({
                         ) : posts.length > 0 ? (
                             posts.map((post, index: number) =>
                                 listStyle ? (
-                                    <ScrollReveal key={index} variant="fade-up" delay={index * 80}>
-                                        <Link
-                                            href={route('blog.show', {
-                                                post: post.slug,
-                                            })}
-                                        >
-                                            <CardGrid dataPost={post} />
-                                        </Link>
-                                    </ScrollReveal>
+                                    <Link
+                                        key={index}
+                                        href={route('blog.show', {
+                                            post: post.slug,
+                                        })}
+                                    >
+                                        <CardGrid dataPost={post} />
+                                    </Link>
                                 ) : (
-                                    <ScrollReveal key={index} variant="fade-up" delay={index * 80}>
-                                        <Link
-                                            href={route('blog.show', {
-                                                post: post.slug,
-                                            })}
-                                        >
-                                            <CardList dataPost={post} />
-                                        </Link>
-                                    </ScrollReveal>
+                                    <Link
+                                        key={index}
+                                        href={route('blog.show', {
+                                            post: post.slug,
+                                        })}
+                                    >
+                                        <CardList dataPost={post} />
+                                    </Link>
                                 ),
                             )
                         ) : (
