@@ -41,7 +41,7 @@ const SocialMediaShare = ({ post }: { post: PostProps }) => {
             </TwitterShareButton>
 
             {copy === false ? (
-                <span className="transition duration-900 ease-in-out">
+                <span className="transition-colors duration-150">
                     <button
                         type="button"
                         className="focus-visible:ring-ring/50 hover:bg-primary/80 bg-primary flex items-center gap-1 rounded p-1 text-white shadow-sm focus-visible:ring-2 focus-visible:outline-none"
@@ -51,7 +51,7 @@ const SocialMediaShare = ({ post }: { post: PostProps }) => {
                     </button>
                 </span>
             ) : (
-                <span className="flex items-center gap-1 text-sm transition-all duration-500 ease-out">
+                <span className="flex items-center gap-1 text-sm transition-colors duration-150">
                     <CopyCheck className="size-3" />
                     copied
                 </span>

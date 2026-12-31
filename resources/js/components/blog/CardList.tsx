@@ -30,7 +30,7 @@ export const CardList = ({ dataPost }: { dataPost: PostProps }) => {
                     <div>
                         {isBookmarked ? (
                             <BookmarkCheck
-                                className="size-5.5 cursor-pointer text-green-600 lg:size-7"
+                                className="size-5.5 cursor-pointer text-primary lg:size-7"
                                 onClick={(e) => {
                                     e.preventDefault();
                                     removeBoomark(dataPost.slug);
@@ -38,7 +38,7 @@ export const CardList = ({ dataPost }: { dataPost: PostProps }) => {
                             />
                         ) : (
                             <BookmarkPlus
-                                className="size-5.5 cursor-pointer text-green-600 lg:size-7"
+                                className="size-5.5 cursor-pointer text-primary lg:size-7"
                                 onClick={(e) => {
                                     e.preventDefault();
                                     addBookmark({

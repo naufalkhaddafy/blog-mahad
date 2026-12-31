@@ -45,7 +45,7 @@ export const CardGrid = ({ dataPost }: { dataPost: PostProps }) => {
                 <div className="rounded-sm bg-secondary p-1">
                     {isBookmarked ? (
                         <BookmarkCheck
-                            className="size-5 cursor-pointer text-green-600 lg:size-6"
+                            className="size-5 cursor-pointer text-primary lg:size-6"
                             onClick={(e) => {
                                 e.preventDefault();
                                 removeBoomark(dataPost.slug);
@@ -53,7 +53,7 @@ export const CardGrid = ({ dataPost }: { dataPost: PostProps }) => {
                         />
                     ) : (
                         <BookmarkPlus
-                            className="size-5 cursor-pointer text-green-600 lg:size-6"
+                            className="size-5 cursor-pointer text-primary lg:size-6"
                             style={{ pointerEvents: 'auto' }}
                             onClick={(e) => {
                                 e.preventDefault();

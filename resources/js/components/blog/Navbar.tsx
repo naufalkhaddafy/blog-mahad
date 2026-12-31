@@ -80,7 +80,7 @@ export const Navbar = () => {
                             setOpenBookmark(false);
                         }}
                     >
-                        <Menu className="size-5 cursor-pointer transition duration-300 hover:text-green-500" />
+                        <Menu className="size-5 cursor-pointer transition-colors duration-150 hover:text-primary" />
                     </button>
                     <Link href="/">
                         <div className="flex items-center gap-2 lg:gap-4">
@@ -105,7 +105,7 @@ export const Navbar = () => {
                         {dataNav.map((data, index) => (
                             <li
                                 key={index}
-                                className={`group relative flex cursor-pointer items-center gap-1 rounded-md px-2 py-2 text-sm font-semibold transition-normal duration-500 ease-in-out hover:bg-green-800/50 ${
+                                className={`group relative flex cursor-pointer items-center gap-1 rounded-md px-2 py-2 text-sm font-semibold transition-colors duration-150 hover:bg-primary/10 ${
                                     data.url && currentUrl === data.url ? 'text-gold' : ''
                                 }`}
                                 onClick={() =>
@@ -136,11 +136,11 @@ export const Navbar = () => {
                                     <>
                                         <ChevronDown
                                             size={20}
-                                            className={`${activeDropdown === index ? 'rotate-180' : ''} group-hover: transition-all duration-300`}
+                                            className={`${activeDropdown === index ? 'rotate-180' : ''} transition-colors duration-150`}
                                         />
                                         {/* Dropdown */}
                                         <div
-                                            className={`absolute top-12 left-0 z-10 w-48 flex-col overflow-hidden rounded-md border border-border bg-card shadow-lg transition-all duration-300 ${
+                                            className={`absolute top-12 left-0 z-10 w-48 flex-col overflow-hidden rounded-md border border-border bg-card shadow-sm transition-colors duration-150 ${
                                                 activeDropdown === index
                                                     ? 'max-h-screen'
                                                     : 'max-h-0'
@@ -166,7 +166,7 @@ export const Navbar = () => {
                 {/* BookMark  */}
                 <div className="flex items-center gap-3 lg:gap-4">
                     <button onClick={() => setSearchOpen(true)} aria-label="Pencarian">
-                        <Search className="size-5 cursor-pointer transition duration-300 hover:text-green-500 active:text-green-500 lg:size-6" />
+                        <Search className="size-5 cursor-pointer transition-colors duration-150 hover:text-primary lg:size-6" />
                     </button>
                     <SearchModal open={searchOpen} onOpenChange={setSearchOpen} />
                     <div className="relative">
@@ -175,10 +175,10 @@ export const Navbar = () => {
                             className="cursor-pointer"
                         >
                             <Bookmark
-                                className={`size-5 cursor-pointer transition duration-300 hover:text-green-500 active:text-green-500 lg:size-6`}
+                                className={`size-5 cursor-pointer transition-colors duration-150 hover:text-primary lg:size-6`}
                             />
                             {bookmarks.length > 0 && (
-                                <span className="absolute -top-1.5 -right-1 rounded-full bg-gray-200/100 px-1 text-xs text-green-800">
+                                <span className="absolute -top-1.5 -right-1 rounded-full bg-card px-1 text-xs text-primary">
                                     {bookmarks.length}
                                 </span>
                             )}
@@ -186,16 +186,16 @@ export const Navbar = () => {
                         {openBookmark && (
                             <>
                                 <div
-                                    className="fixed inset-0 h-full w-full bg-gray-500/50 md:bg-transparent"
+                                    className="fixed inset-0 h-full w-full bg-foreground/50 md:bg-transparent"
                                     onClick={(e) => {
                                         if (e.target === e.currentTarget) {
                                             setOpenBookmark(false);
                                         }
                                     }}
                                 ></div>
-                                <div className="fixed top-18 right-1/2 w-[97vw] translate-x-1/2 rounded-lg border-1 bg-card px-2 py-3 opacity-100 shadow-2xl transition-all transition-discrete duration-500 md:absolute md:top-15 md:-right-1 md:w-[600px] md:translate-x-0 md:p-4 starting:opacity-0">
+                                <div className="fixed top-18 right-1/2 w-[97vw] translate-x-1/2 rounded-lg border-1 bg-card px-2 py-3 opacity-100 shadow-sm transition-all duration-150 md:absolute md:top-15 md:-right-1 md:w-[600px] md:translate-x-0 md:p-4 starting:opacity-0">
                                     <div className="grid gap-3 overflow-hidden">
-                                        <span className="text-primary flex items-center justify-between rounded-3xl p-1 text-sm font-bold md:p-3 dark:text-green-500">
+                                        <span className="text-primary flex items-center justify-between rounded-md p-1 text-sm font-bold md:p-3">
                                             <p>Daftar Bacaan</p>
                                             <p>{bookmarks.length} belum dibaca</p>
                                         </span>
@@ -242,7 +242,7 @@ export const Navbar = () => {
                                                 ))
                                             ) : (
                                                 <div className="w-full text-center">
-                                                    <EmptyPost className="text-black dark:text-gray-200">
+                                                    <EmptyPost>
                                                         Daftar bacaan belum ada
                                                     </EmptyPost>
                                                     <Button
@@ -268,12 +268,12 @@ export const Navbar = () => {
 
                     {appearance == 'dark' ? (
                         <Sun
-                            className="size-5 cursor-pointer transition duration-300 hover:text-green-500 active:text-green-500 lg:size-6"
+                            className="size-5 cursor-pointer transition-colors duration-150 hover:text-primary lg:size-6"
                             onClick={() => updateAppearance('light')}
                         />
                     ) : (
                         <Moon
-                            className="size-5 cursor-pointer transition duration-300 hover:text-green-500 active:text-green-500 lg:size-6"
+                            className="size-5 cursor-pointer transition-colors duration-150 hover:text-primary lg:size-6"
                             onClick={() => updateAppearance('dark')}
                         />
                     )}
@@ -283,7 +283,7 @@ export const Navbar = () => {
                 <div
                     className={`${
                         open ? 'max-h-screen opacity-100' : 'max-h-0 opacity-0'
-                    } bg-primary w-full overflow-hidden transition-all duration-500 ease-in-out lg:hidden`}
+                    } bg-primary w-full overflow-hidden transition-all duration-150 lg:hidden`}
                 >
                     <div className="mt-3 flex w-full flex-col gap-1 px-4 py-2">
                         {dataNav.map((data, index) => (
@@ -295,7 +295,7 @@ export const Navbar = () => {
                                         if (!data.url) return e.preventDefault();
                                         setOpen(false);
                                     }}
-                                    className="flex w-full cursor-pointer items-center justify-between rounded-lg p-2 font-semibold hover:bg-green-800/50"
+                                    className="flex w-full cursor-pointer items-center justify-between rounded-lg p-2 font-semibold hover:bg-primary/10"
                                 >
                                     <span className="flex items-center gap-1.5">
                                         {data.name}
@@ -311,7 +311,7 @@ export const Navbar = () => {
                                     {data.submenu.length > 0 && (
                                         <ChevronDown
                                             size={20}
-                                            className={`transition-all duration-300 ${
+                                            className={`transition-colors duration-150 ${
                                                 activeDropdown === index ? 'rotate-180' : ''
                                             }`}
                                         />
@@ -320,7 +320,7 @@ export const Navbar = () => {
 
                                 {/* Submenu Mobile */}
                                 <div
-                                    className={`flex flex-col overflow-hidden transition-all duration-300 ${
+                                    className={`flex flex-col overflow-hidden transition-colors duration-150 ${
                                         activeDropdown === index
                                             ? 'max-h-screen opacity-100'
                                             : 'max-h-0 opacity-0'
@@ -330,7 +330,7 @@ export const Navbar = () => {
                                         <Link
                                             key={subIndex}
                                             href={sub.url}
-                                            className="block px-5 py-2 hover:text-green-400/100"
+                                            className="block px-5 py-2 hover:text-primary"
                                             onClick={() => setOpen(false)}
                                         >
                                             {sub.name}

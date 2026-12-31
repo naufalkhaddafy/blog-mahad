@@ -43,7 +43,7 @@ export const QuranPromoModal = () => {
                 </DialogTitle>
                 
                 {ACTIVE_PROMO === 'quran' && (
-                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 p-6 shadow-2xl sm:p-8">
+                    <div className="relative overflow-hidden rounded-lg bg-primary p-6 shadow-sm sm:p-8">
                         {/* Close button */}
                         <button
                             onClick={dismiss}
@@ -65,12 +65,12 @@ export const QuranPromoModal = () => {
                                 <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white/20 shadow-lg backdrop-blur-sm">
                                     <BookOpen className="h-10 w-10 text-white" />
                                 </div>
-                                <Sparkles className="absolute -top-2 -right-2 h-6 w-6 animate-pulse text-yellow-300" />
+                                <Sparkles className="absolute -top-2 -right-2 h-6 w-6 animate-pulse text-primary-foreground/80" />
                             </div>
 
                             {/* Badges */}
                             <div className="flex flex-wrap items-center justify-center gap-2">
-                                <span className="inline-flex items-center gap-1 rounded-full bg-yellow-400 px-3 py-1 text-xs font-bold text-yellow-900">
+                                <span className="inline-flex items-center gap-1 rounded-sm bg-white px-3 py-1 text-xs font-bold text-primary">
                                     <Sparkles className="h-3 w-3" /> BARU
                                 </span>
                                 <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
@@ -82,19 +82,19 @@ export const QuranPromoModal = () => {
                             <h2 className="text-2xl font-extrabold text-white sm:text-3xl">Al-Quran Digital</h2>
 
                             {/* Description */}
-                            <p className="text-sm text-green-100/90 sm:text-base">
+                            <p className="text-sm text-primary-foreground/90 sm:text-base">
                                 Baca dan dengarkan Al-Quran langsung dari HP — <strong className="text-white">gratis, tanpa iklan</strong>, dan
                                 bisa di-install sebagai aplikasi di layar utama HP antum!
                             </p>
 
                             {/* Features */}
-                            <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-green-200">
+                            <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-primary-foreground/80">
                                 <span className="flex items-center gap-1">
                                     <SmartphoneNfc className="h-4 w-4" /> Install di HP
                                 </span>
-                                <span className="h-1 w-1 rounded-full bg-green-300" />
+                                <span className="h-1 w-1 rounded-full bg-primary-foreground/60" />
                                 <span>Terjemahan Lengkap</span>
-                                <span className="h-1 w-1 rounded-full bg-green-300" />
+                                <span className="h-1 w-1 rounded-full bg-primary-foreground/60" />
                                 <span>Audio Murottal</span>
                             </div>
 
@@ -103,12 +103,12 @@ export const QuranPromoModal = () => {
                                 <Link
                                     href="/al-quran"
                                     onClick={() => sessionStorage.setItem('quran-promo-dismissed', 'true')}
-                                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-green-700 shadow-lg transition-all duration-300 hover:bg-yellow-400 hover:text-yellow-900 hover:shadow-xl sm:text-base"
+                                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-6 py-3.5 text-sm font-bold text-primary transition-colors duration-150 hover:bg-white/90 sm:text-base"
                                 >
                                     Buka Sekarang
                                     <ArrowRight className="h-5 w-5" />
                                 </Link>
-                                <button onClick={dismiss} className="text-sm text-green-200 transition-colors hover:text-white">
+                                <button onClick={dismiss} className="text-sm text-primary-foreground/80 transition-colors duration-150 hover:text-primary-foreground">
                                     Nanti Saja
                                 </button>
                             </div>
@@ -117,7 +117,7 @@ export const QuranPromoModal = () => {
                 )}
 
                 {ACTIVE_PROMO === 'whatsapp' && (
-                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 p-6 shadow-2xl sm:p-8">
+                    <div className="relative overflow-hidden rounded-lg bg-primary p-6 shadow-sm sm:p-8">
                         {/* Close button */}
                         <button
                             onClick={dismiss}
@@ -139,12 +139,12 @@ export const QuranPromoModal = () => {
                                 <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white shadow-lg backdrop-blur-sm p-2">
                                     <img src="/assets/logo-kis-new.png" className="h-full w-full object-contain" alt="KIS Logo" />
                                 </div>
-                                <Bell className="absolute -top-2 -right-2 h-6 w-6 animate-bounce text-yellow-300" />
+                                <Bell className="absolute -top-2 -right-2 h-6 w-6 animate-bounce text-primary-foreground/80" />
                             </div>
 
                             {/* Badges */}
                             <div className="flex flex-wrap items-center justify-center gap-2">
-                                <span className="inline-flex items-center gap-1 rounded-full bg-yellow-400 px-3 py-1 text-xs font-bold text-yellow-900">
+                                <span className="inline-flex items-center gap-1 rounded-sm bg-white px-3 py-1 text-xs font-bold text-primary">
                                     <Bell className="h-3 w-3" /> INFO TERBARU
                                 </span>
                             </div>
@@ -153,16 +153,16 @@ export const QuranPromoModal = () => {
                             <h2 className="text-2xl font-extrabold text-white sm:text-3xl">Gabung Channel WhatsApp</h2>
 
                             {/* Description */}
-                            <p className="text-sm text-green-100/90 sm:text-base">
+                            <p className="text-sm text-primary-foreground/90 sm:text-base">
                                 Dapatkan notifikasi info kajian langsung di WhatsApp antum. <strong className="text-white">Gratis & bebas spam!</strong>
                             </p>
 
                             {/* Features */}
-                            <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-green-200">
+                            <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-primary-foreground/80">
                                 <span className="flex items-center gap-1">
                                     <Bell className="h-4 w-4" /> Notifikasi Update
                                 </span>
-                                <span className="h-1 w-1 rounded-full bg-green-300" />
+                                <span className="h-1 w-1 rounded-full bg-primary-foreground/60" />
                                 <span>Kajian Siaran Langsung</span>
                             </div>
 
@@ -173,12 +173,12 @@ export const QuranPromoModal = () => {
                                     target="_blank"
                                     rel="noreferrer"
                                     onClick={() => sessionStorage.setItem('whatsapp-promo-dismissed', 'true')}
-                                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-green-700 shadow-lg transition-all duration-300 hover:bg-yellow-400 hover:text-yellow-900 hover:shadow-xl sm:text-base"
+                                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-6 py-3.5 text-sm font-bold text-primary transition-colors duration-150 hover:bg-white/90 sm:text-base"
                                 >
                                     Gabung Sekarang
                                     <ArrowRight className="h-5 w-5" />
                                 </a>
-                                <button onClick={dismiss} className="text-sm text-green-200 transition-colors hover:text-white">
+                                <button onClick={dismiss} className="text-sm text-primary-foreground/80 transition-colors duration-150 hover:text-primary-foreground">
                                     Nanti Saja
                                 </button>
                             </div>

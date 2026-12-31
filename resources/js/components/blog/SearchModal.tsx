@@ -76,7 +76,7 @@ export const SearchModal = ({
                         value={query}
                         onChange={(e) => handleChange(e.target.value)}
                         placeholder="Cari kajian, artikel, audio..."
-                        className="flex-1 border-0 bg-transparent px-3 py-4 text-sm outline-none placeholder:text-gray-400"
+                        className="flex-1 border-0 bg-transparent px-3 py-4 text-sm outline-none placeholder:text-muted-foreground"
                     />
                     {query && (
                         <button
@@ -97,19 +97,19 @@ export const SearchModal = ({
                 <div className="max-h-[60vh] overflow-y-auto">
                     {isLoading && (
                         <div className="flex items-center justify-center py-8">
-                            <Loader2 className="h-5 w-5 animate-spin text-green-600" />
+                            <Loader2 className="h-5 w-5 animate-spin text-primary" />
                         </div>
                     )}
 
                     {!isLoading && query.length >= 2 && results.length === 0 && (
-                        <div className="px-4 py-8 text-center text-sm text-gray-500">
+                        <div className="px-4 py-8 text-center text-sm text-muted-foreground">
                             Tidak ditemukan hasil untuk "<span className="font-medium">{query}</span>"
                         </div>
                     )}
 
                     {!isLoading && results.length > 0 && (
                         <div className="py-2">
-                            <p className="px-4 pb-2 text-xs font-medium text-gray-400 uppercase">Hasil Pencarian</p>
+                            <p className="px-4 pb-2 text-xs font-medium text-muted-foreground uppercase">Hasil Pencarian</p>
                             {results.map((item) => (
                                 <Link
                                     key={item.slug}
@@ -124,13 +124,13 @@ export const SearchModal = ({
                                             className="h-10 w-14 shrink-0 rounded-md object-cover"
                                         />
                                     ) : (
-                                        <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-green-100 dark:bg-green-900/30">
-                                            <Search className="h-4 w-4 text-green-600" />
+                                        <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-secondary">
+                                            <Search className="h-4 w-4 text-primary" />
                                         </div>
                                     )}
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-sm font-medium">{item.title}</p>
-                                        <p className="text-xs text-gray-500">
+                                        <p className="text-xs text-muted-foreground">
                                             {item.category && <span>{item.category} · </span>}
                                             {item.created_at}
                                         </p>
@@ -142,45 +142,45 @@ export const SearchModal = ({
 
                     {/* Quick Links */}
                     <div className="border-t px-4 py-3">
-                        <p className="pb-2 text-xs font-medium text-gray-400 uppercase">Akses Cepat</p>
+                        <p className="pb-2 text-xs font-medium text-muted-foreground uppercase">Akses Cepat</p>
                         <div className="grid grid-cols-2 gap-2">
                             <Link
                                 href="/radio-online"
                                 onClick={() => onOpenChange(false)}
-                                className="flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-green-50 hover:border-green-200 dark:hover:bg-green-900/20 dark:hover:border-green-800"
+                                className="flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-secondary hover:border-primary/30"
                             >
                                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-100 dark:bg-red-900/30">
                                     <Radio className="h-4 w-4 text-red-600" />
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold">Radio</p>
-                                    <p className="text-[10px] text-gray-500">Streaming</p>
+                                    <p className="text-[10px] text-muted-foreground">Streaming</p>
                                 </div>
                             </Link>
                             <Link
                                 href="/audio"
                                 onClick={() => onOpenChange(false)}
-                                className="flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-green-50 hover:border-green-200 dark:hover:bg-green-900/20 dark:hover:border-green-800"
+                                className="flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-secondary hover:border-primary/30"
                             >
                                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/30">
-                                    <Mic className="h-4 w-4 text-blue-600" />
+                                    <Mic className="h-4 w-4 text-primary" />
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold">Audio</p>
-                                    <p className="text-[10px] text-gray-500">Rekaman Kajian</p>
+                                    <p className="text-[10px] text-muted-foreground">Rekaman Kajian</p>
                                 </div>
                             </Link>
                             <Link
                                 href="/al-quran"
                                 onClick={() => onOpenChange(false)}
-                                className="col-span-2 flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-green-50 hover:border-green-200 dark:hover:bg-green-900/20 dark:hover:border-green-800"
+                                className="col-span-2 flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-secondary hover:border-primary/30"
                             >
-                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
-                                    <BookOpen className="h-4 w-4 text-emerald-600" />
+                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary">
+                                    <BookOpen className="h-4 w-4 text-primary" />
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold">Al-Quran</p>
-                                    <p className="text-[10px] text-gray-500">Tanpa Iklan</p>
+                                    <p className="text-[10px] text-muted-foreground">Tanpa Iklan</p>
                                 </div>
                             </Link>
                         </div>

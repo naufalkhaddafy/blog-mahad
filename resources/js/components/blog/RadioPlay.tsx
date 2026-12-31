@@ -143,12 +143,12 @@ export const RadioPlay = () => {
     return (
         <>
             {isActive && (
-                <div className="relative bg-green-800 transition-all duration-500 ease-in-out transform translate-y-0">
+                <div className="relative bg-primary transition-colors duration-150 translate-y-0">
                     {/* Expand Handle */}
                     {channel.type === 'recording' && playlist.length > 1 && !showPlaylist && (
                         <button
                             onClick={() => setShowPlaylist(true)}
-                            className="absolute -top-8 left-0 w-full bg-green-900 h-8 flex items-center justify-center gap-2 cursor-pointer hover:bg-green-700 transition text-xs font-bold text-green-100 shadow-[0_-4px_10px_rgba(0,0,0,0.1)] border-t border-green-800"
+                            className="absolute -top-8 left-0 w-full bg-primary h-8 flex items-center justify-center gap-2 cursor-pointer hover:bg-primary/90 transition text-xs font-bold text-primary-foreground shadow-[0_-4px_10px_rgba(0,0,0,0.1)] border-t border-primary-foreground/20"
                         >
                             <ChevronUp size={16} className="animate-bounce mt-1" />
                             LIHAT DAFTAR AUDIO
@@ -156,15 +156,15 @@ export const RadioPlay = () => {
                     )}
                     {/* Collapsible Playlist Panel */}
                     <div
-                        className={`overflow-hidden transition-all duration-500 ease-in-out ${channel.type === 'recording' && showPlaylist && playlist.length > 0
+                        className={`overflow-hidden transition-all duration-150 ${channel.type === 'recording' && showPlaylist && playlist.length > 0
                             ? 'max-h-[400px] opacity-100'
                             : 'max-h-0 opacity-0'
                             }`}
                     >
-                        <div className="bg-green-950 border-b border-green-800 shadow-inner">
+                        <div className="bg-primary border-b border-primary-foreground/20 shadow-inner">
                             <Container className="w-full max-w-2xl px-3 py-3">
                                 <div className="flex items-center justify-between mb-3 px-1">
-                                    <p className="text-green-400 text-xs font-bold uppercase tracking-wider">Daftar Audio Terbaru({playlist.length})</p>
+                                    <p className="text-primary-foreground/80 text-xs font-bold uppercase tracking-wider">Daftar Audio Terbaru({playlist.length})</p>
                                     <button onClick={() => setShowPlaylist(false)} className="text-white/60 hover:text-white cursor-pointer bg-white/10 p-1 rounded-full transition">
                                         <ChevronUp size={16} className="rotate-180" />
                                     </button>
@@ -174,21 +174,21 @@ export const RadioPlay = () => {
                                         <div
                                             key={idx}
                                             className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-xl transition border ${idx === currentIndex
-                                                ? 'bg-green-800 border-green-600 text-white shadow-sm'
-                                                : 'bg-green-900/40 border-transparent text-white/70 hover:bg-green-800/60'
+                                                ? 'bg-primary border-primary-foreground/30 text-white shadow-sm'
+                                                : 'bg-primary-foreground/10 border-transparent text-white/70 hover:bg-primary/60'
                                                 }`}
                                         >
                                             <button
                                                 onClick={() => setPlaylist(playlist, idx)}
                                                 className="flex-1 flex items-center gap-3 min-w-0 text-left cursor-pointer group"
                                             >
-                                                <div className={`h-7 w-7 flex-shrink-0 rounded-full flex items-center justify-center text-xs shadow-sm transition ${idx === currentIndex ? 'bg-green-500 text-white font-bold' : 'bg-green-800 text-white/50 group-hover:bg-green-700 group-hover:text-white'
+                                                <div className={`h-7 w-7 flex-shrink-0 rounded-full flex items-center justify-center text-xs shadow-sm transition ${idx === currentIndex ? 'bg-primary-foreground text-white font-bold' : 'bg-primary text-white/50 group-hover:bg-primary/90 group-hover:text-white'
                                                     }`}>
                                                     {idx === currentIndex ? '▶' : idx + 1}
                                                 </div>
                                                 <div className="flex-1 min-w-0 pr-2">
                                                     <p className={`text-sm truncate transition ${idx === currentIndex ? 'font-bold text-green-50' : 'font-medium group-hover:text-white'}`}>{item.name}</p>
-                                                    <p className={`text-xs transition ${idx === currentIndex ? 'text-green-200' : 'text-white/40 group-hover:text-white/60'}`}>{item.stats?.description}</p>
+                                                    <p className={`text-xs transition ${idx === currentIndex ? 'text-primary-foreground/90' : 'text-white/40 group-hover:text-white/60'}`}>{item.stats?.description}</p>
                                                 </div>
                                             </button>
 
@@ -197,7 +197,7 @@ export const RadioPlay = () => {
                                                 download={`${item.name}.mp3`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="flex-shrink-0 p-2 rounded-full bg-green-700/50 hover:bg-blue-600 text-white/70 hover:text-white transition shadow-sm cursor-pointer"
+                                                className="flex-shrink-0 p-2 rounded-full bg-primary-foreground/10 hover:bg-primary-foreground/20 text-white/70 hover:text-white transition shadow-sm cursor-pointer"
                                                 title="Download Audio"
                                             >
                                                 <Download size={14} />
@@ -210,7 +210,7 @@ export const RadioPlay = () => {
                                                 setShowPlaylist(false);
                                                 router.visit('/audio');
                                             }}
-                                            className="w-full flex items-center justify-center gap-2 text-xs font-bold text-green-300 hover:text-white py-3 hover:bg-green-800/50 rounded-xl transition cursor-pointer mt-2 border border-green-800 border-dashed"
+                                            className="w-full flex items-center justify-center gap-2 text-xs font-bold text-primary-foreground/70 hover:text-white py-3 hover:bg-primary/50 rounded-xl transition cursor-pointer mt-2 border border-primary-foreground/20 border-dashed"
                                         >
                                             Lihat Semua Audio Kajian ({playlist.length}) →
                                         </button>
@@ -226,7 +226,7 @@ export const RadioPlay = () => {
                             <div className="flex flex-col sm:flex-row items-center sm:justify-between gap-3 sm:gap-0 px-1 sm:px-3 py-1 sm:py-0">
                                 <p className="text-xs sm:text-sm font-semibold text-red-200 text-center sm:text-left">Afwan radio tidak dapat diputar</p>
                                 <div className="flex items-center gap-2 w-full sm:w-auto justify-center sm:justify-end">
-                                    <button onClick={handleRetry} className="flex items-center gap-1.5 px-3 py-1.5 bg-green-700 hover:bg-green-600 rounded-lg transition text-[11px] font-bold shadow-sm cursor-pointer">
+                                    <button onClick={handleRetry} className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary/90 rounded-lg transition text-[11px] font-bold shadow-sm cursor-pointer">
                                         <RefreshCw size={14} /> Coba Lagi
                                     </button>
                                     <button onClick={handleStop} className="p-1.5 bg-red-900/50 hover:bg-red-600 text-white rounded-lg transition cursor-pointer shadow-sm">
@@ -253,7 +253,7 @@ export const RadioPlay = () => {
                                             loading="lazy"
                                         />
                                     ) : (
-                                        <div className="w-11 h-11 rounded-lg bg-green-700 flex items-center justify-center flex-shrink-0">
+                                        <div className="w-11 h-11 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
                                             <Play size={18} fill="currentColor" />
                                         </div>
                                     )}
@@ -272,7 +272,7 @@ export const RadioPlay = () => {
                                             ) : channel.type === 'recording' ? (
                                                 <>
                                                     <span className="line-clamp-1">{channel.stats?.description}</span>
-                                                    <span className="flex-shrink-0 flex items-center rounded-full bg-blue-600 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] text-white font-semibold">
+                                                    <span className="flex-shrink-0 flex items-center rounded-sm bg-red-700 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] text-white font-semibold">
                                                         Audio Kajian
                                                     </span>
                                                 </>
@@ -301,14 +301,14 @@ export const RadioPlay = () => {
                                                 <button
                                                     onClick={playPrev}
                                                     disabled={!hasPrev}
-                                                    className={`cursor-pointer rounded-full p-1.5 sm:p-2 transition ${hasPrev ? 'bg-green-700 hover:bg-green-500' : 'bg-green-900/50 opacity-40 cursor-not-allowed'}`}
+                                                    className={`cursor-pointer rounded-full p-1.5 sm:p-2 transition ${hasPrev ? 'bg-primary hover:bg-primary/90' : 'bg-primary-foreground/10 opacity-40 cursor-not-allowed'}`}
                                                 >
                                                     <SkipBack className="size-3.5 sm:size-4" fill="currentColor" />
                                                 </button>
                                             )}
                                             <button
                                                 onClick={togglePlayPause}
-                                                className="cursor-pointer rounded-full bg-green-700 p-1.5 sm:p-2 transition hover:bg-green-500"
+                                                className="cursor-pointer rounded-full bg-primary p-1.5 sm:p-2 transition hover:bg-primary/90"
                                             >
                                                 {!pause ? (
                                                     <Pause className="size-3.5 sm:size-4" />
@@ -320,14 +320,14 @@ export const RadioPlay = () => {
                                                 <button
                                                     onClick={playNext}
                                                     disabled={!hasNext}
-                                                    className={`cursor-pointer rounded-full p-1.5 sm:p-2 transition ${hasNext ? 'bg-green-700 hover:bg-green-500' : 'bg-green-900/50 opacity-40 cursor-not-allowed'}`}
+                                                    className={`cursor-pointer rounded-full p-1.5 sm:p-2 transition ${hasNext ? 'bg-primary hover:bg-primary/90' : 'bg-primary-foreground/10 opacity-40 cursor-not-allowed'}`}
                                                 >
                                                     <SkipForward className="size-3.5 sm:size-4" fill="currentColor" />
                                                 </button>
                                             )}
                                             <button
                                                 onClick={handleStop}
-                                                className="cursor-pointer rounded-full bg-green-700 p-1.5 sm:p-2 transition hover:bg-green-500"
+                                                className="cursor-pointer rounded-full bg-primary p-1.5 sm:p-2 transition hover:bg-primary/90"
                                             >
                                                 <Square className="size-3.5 sm:size-4" />
                                             </button>
@@ -340,7 +340,7 @@ export const RadioPlay = () => {
                         {/* Progress Bar (Only for Recordings) */}
                         {channel.type === 'recording' && !errors && (
                             <div className="flex items-center gap-3 w-full mt-3">
-                                <span className="text-[10px] font-mono text-green-200 w-9 text-right">{formatTime(currentTime)}</span>
+                                <span className="text-[10px] font-mono text-primary-foreground/90 w-9 text-right">{formatTime(currentTime)}</span>
                                 <input
                                     type="range"
                                     min={0}
@@ -352,12 +352,12 @@ export const RadioPlay = () => {
                                     onChange={handleSeekChange}
                                     onMouseUp={handleSeekCommit}
                                     onTouchEnd={handleSeekCommit}
-                                    className="flex-1 h-1.5 bg-green-900 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full hover:[&::-webkit-slider-thumb]:scale-125 transition-all"
+                                    className="flex-1 h-1.5 bg-primary-foreground/20 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:rounded-full transition-all duration-150"
                                 />
-                                <span className="text-[10px] font-mono text-green-200 w-9">{formatTime(duration)}</span>
+                                <span className="text-[10px] font-mono text-primary-foreground/90 w-9">{formatTime(duration)}</span>
                                 <button
                                     onClick={handleSpeedChange}
-                                    className="cursor-pointer text-[10px] sm:text-[11px] font-bold text-green-100 bg-green-900/50 hover:bg-green-600 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded transition border border-green-700 w-10 sm:w-12 text-center"
+                                    className="cursor-pointer text-[10px] sm:text-[11px] font-bold text-primary-foreground bg-primary-foreground/10 hover:bg-primary-foreground/20 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded transition border border-primary-foreground/30 w-10 sm:w-12 text-center"
                                 >
                                     {playbackRate}x
                                 </button>

@@ -6,7 +6,7 @@ import { Skeleton } from '../ui/skeleton';
  */
 export const SkeletonCardGrid = () => {
     return (
-        <Card className="flex h-full w-full flex-col gap-0 overflow-hidden bg-green-100/50 p-0 dark:bg-green-100/20">
+        <Card className="flex h-full w-full flex-col gap-0 overflow-hidden p-0">
             <Skeleton className="aspect-video w-full" />
             <div className="flex h-full w-full flex-col justify-center p-5 lg:px-10 lg:py-6">
                 <div className="flex items-center justify-between gap-3">
@@ -38,7 +38,7 @@ export const SkeletonCardGrid = () => {
  */
 export const SkeletonCardList = () => {
     return (
-        <Card className="grid w-full grid-cols-6 gap-3 overflow-hidden bg-green-100/50 p-2 lg:gap-5 dark:bg-green-100/20">
+        <Card className="grid w-full grid-cols-6 gap-3 overflow-hidden p-2 lg:gap-5">
             <div className="col-span-2 my-auto overflow-hidden rounded-xl">
                 <Skeleton className="h-24 w-full md:h-36 lg:h-40" />
             </div>
