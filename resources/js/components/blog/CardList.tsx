@@ -10,12 +10,12 @@ export const CardList = ({ dataPost }: { dataPost: PostProps }) => {
     const isBookmarked = bookmarks.some((item) => item.slug === dataPost.slug);
 
     return (
-        <Card className="group relative grid w-full cursor-pointer grid-cols-6 gap-3 overflow-hidden bg-green-100/50 p-2 lg:gap-5 dark:bg-green-100/20">
+        <Card className="group grid w-full cursor-pointer grid-cols-6 gap-3 overflow-hidden p-2 lg:gap-5">
             <div className="col-span-2 my-auto h-24 w-full overflow-hidden rounded-xl md:h-36 lg:h-40">
                 <img
                     src={dataPost.imageSrc}
                     alt={dataPost.title}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                    className="h-full w-full object-cover"
                     loading="lazy"
                 />
             </div>
@@ -27,7 +27,7 @@ export const CardList = ({ dataPost }: { dataPost: PostProps }) => {
                             <Badge key={index}>{dataTags.label}</Badge>
                         ))}
                     </div>
-                    <div className="absolute top-3 right-3 transition-all duration-300 hover:scale-130 active:scale-130 md:static md:-translate-x-3 md:-translate-y-2">
+                    <div>
                         {isBookmarked ? (
                             <BookmarkCheck
                                 className="size-5.5 cursor-pointer text-green-600 lg:size-7"
@@ -51,17 +51,17 @@ export const CardList = ({ dataPost }: { dataPost: PostProps }) => {
                         )}
                     </div>
                 </div>
-                <div className="flex items-center gap-2 py-1 text-green-900 lg:py-2 dark:text-green-700">
+                <div className="flex items-center gap-2 py-1 text-muted-foreground lg:py-2">
                     <div className="flex items-center gap-2 text-xs font-extralight">
-                        <Clock className="size-4 text-gray-400" />
+                        <Clock className="size-4" />
                         {dataPost.created_at}
                     </div>
-                    <div className="flex items-center gap-2 rounded-2xl p-1 text-xs">
-                        <ChartLine className="size-3 text-gray-400 lg:size-4" />
+                    <div className="flex items-center gap-2 p-1 text-xs">
+                        <ChartLine className="size-3 lg:size-4" />
                         {dataPost.views}
                     </div>
                 </div>
-                <h3 className="text-md text-left font-bold lg:text-lg">
+                <h3 className="font-heading text-md text-left font-bold lg:text-lg">
                     {getLimitTextContent(dataPost.title, 100)}
                 </h3>
                 <p className="hidden font-sans text-sm font-extralight md:block">

@@ -10,7 +10,7 @@ export const CardNoImage = ({ dataPost }: { dataPost: PostProps }) => {
     const isBookmarked = bookmarks.some((item) => item.slug === dataPost.slug);
 
     return (
-        <Card className="group cursor-pointer p-4 transition-all duration-200 hover:scale-102 hover:border-green-600">
+        <Card className="group cursor-pointer p-4 transition-colors duration-150 hover:border-primary/50">
             <div className="grid">
                 <div className="flex items-start justify-between">
                     <div className="flex flex-wrap items-center gap-2 px-1 py-2">
@@ -19,7 +19,7 @@ export const CardNoImage = ({ dataPost }: { dataPost: PostProps }) => {
                             <Badge key={index}>{data.label}</Badge>
                         ))}
                     </div>
-                    <div className="transition-all duration-300 hover:scale-130 active:scale-130">
+                    <div>
                         {isBookmarked ? (
                             <BookmarkCheck
                                 className="size-5.5 cursor-pointer text-green-600 lg:size-7"
@@ -43,8 +43,8 @@ export const CardNoImage = ({ dataPost }: { dataPost: PostProps }) => {
                         )}
                     </div>
                 </div>
-                <h3 className="text-lg font-semibold">{dataPost.title}</h3>
-                <span className="flex items-center gap-2 py-1 text-sm text-gray-400">
+                <h3 className="font-heading text-lg font-semibold">{dataPost.title}</h3>
+                <span className="flex items-center gap-2 py-1 text-sm text-muted-foreground">
                     <Clock className="size-4" /> {dataPost.created_at}
                 </span>
                 <p className="text-justify">{getLimitTextContent(dataPost.description, 150)}</p>
