@@ -148,23 +148,27 @@ class MonitoringController extends Controller
     public function logs(Request $request)
     {
         $logPath = storage_path('logs/laravel.log');
+        $dailyLogs = glob(storage_path('logs/laravel-*.log'));
+        if (!empty($dailyLogs)) {
+            rsort($dailyLogs);
+            $logPath = $dailyLogs[0];
+        }
+
         $logs = [];
         if (File::exists($logPath)) {
-            $file = file($logPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-            $logs = array_slice($file, -500); // show slightly more lines
+            $logs = $this->tailFileLines($logPath, 500);
             $logs = array_reverse($logs);
         }
 
-        // Read ffmpeg logs
+        // Read ffmpeg logs safely without loading entire files into memory
         $recordLogs = [];
         $ffmpegFiles = glob(storage_path('logs/ffmpeg-*.log'));
         if ($ffmpegFiles) {
             foreach ($ffmpegFiles as $f) {
-                $recordLogs[] = "=== " . basename($f) . " ===";
-                $lines = file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-                $slice = array_slice($lines, -50); // last 50 lines per file
+                $recordLogs[] = '=== ' . basename($f) . ' ===';
+                $slice = $this->tailFileLines($f, 50);
                 $recordLogs = array_merge($recordLogs, $slice);
-                $recordLogs[] = ""; // empty line
+                $recordLogs[] = '';
             }
         }
 
@@ -172,6 +176,59 @@ class MonitoringController extends Controller
             'logs' => $logs,
             'recordLogs' => $recordLogs,
         ]);
+    }
+
+    /**
+     * Read the last N non-empty lines from a file using reverse chunked seeking
+     * so huge log files never exhaust PHP memory.
+     *
+     * @return list<string>
+     */
+    private function tailFileLines(string $path, int $maxLines = 500, int $maxBytes = 1048576): array
+    {
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            return [];
+        }
+
+        try {
+            $size = @filesize($path);
+            if ($size === false || $size === 0) {
+                return [];
+            }
+
+            $readLength = min($size, $maxBytes);
+            $offset = $size - $readLength;
+
+            if (fseek($handle, $offset, SEEK_SET) !== 0) {
+                return [];
+            }
+
+            $buffer = '';
+            while (!feof($handle) && strlen($buffer) < $readLength) {
+                $chunk = fread($handle, min(65536, $readLength - strlen($buffer)));
+                if ($chunk === false || $chunk === '') {
+                    break;
+                }
+                $buffer .= $chunk;
+            }
+
+            $rawLines = preg_split("/\r\n|\n|\r/", $buffer) ?: [];
+
+            // Drop potentially truncated first line when starting mid-file
+            if ($offset > 0 && count($rawLines) > 1) {
+                array_shift($rawLines);
+            }
+
+            $lines = array_values(array_filter(
+                $rawLines,
+                fn (string $line) => $line !== ''
+            ));
+
+            return array_slice($lines, -$maxLines);
+        } finally {
+            fclose($handle);
+        }
     }
 
     public function exportVisitors(Request $request)
