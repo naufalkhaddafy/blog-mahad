@@ -1,63 +1,70 @@
-import { Link, Head } from '@inertiajs/react';
-import { Home, Code } from 'lucide-react';
-import React from 'react';
+import { GoldDivider } from '@/components/blog/GoldDivider';
+import { asset } from '@/lib/utils';
+import { Head, Link } from '@inertiajs/react';
+import { BookOpen, Home } from 'lucide-react';
 
 export default function ErrorPage({ status }: { status: number }) {
-    // @ts-ignore
-    const title = {
-        503: '503: Layanan Tidak Tersedia',
-        500: '500: Server Error',
-        404: '404: Halaman Tidak Ditemukan',
-        403: '403: Akses Ditolak',
-    }[status] || 'Error';
+    const titleMap: Record<number, string> = {
+        503: 'Layanan Sedang Pemeliharaan',
+        500: 'Terjadi Gangguan Server',
+        404: 'Halaman Tidak Ditemukan',
+        403: 'Akses Ditolak',
+    };
 
-    // @ts-ignore
-    const description = {
-        503: 'Maaf, layanan sedang dalam perbaikan. Silakan coba beberapa saat lagi.',
-        500: 'Maaf, terjadi kesalahan pada server kami. Kami sedang berusaha memperbaikinya secepat mungkin.',
-        404: 'Maaf, halaman yang Anda cari tidak ditemukan. Mungkin URL-nya salah, atau halamannya sudah dihapus.',
-        403: 'Maaf, Anda tidak memiliki izin untuk mengakses halaman ini.',
-    }[status] || 'Terjadi kesalahan sistem.';
+    const descMap: Record<number, string> = {
+        503: 'Afwan, layanan sedang dalam perbaikan sementara. Silakan kunjungi kembali beberapa saat lagi.',
+        500: 'Afwan, terjadi kendala pada server kami. Tim sedang berusaha menanganinya secepat mungkin.',
+        404: 'Afwan, halaman yang antum cari tidak tersedia atau tautannya telah berpindah.',
+        403: 'Afwan, antum tidak memiliki izin untuk membuka halaman ini.',
+    };
+
+    const heading = titleMap[status] || 'Terjadi Kesalahan';
+    const description = descMap[status] || 'Afwan, terjadi kesalahan pada sistem.';
 
     return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-            <Head title={title} />
-            <div className="max-w-lg w-full bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
-                <div className="bg-green-600 h-32 relative overflow-hidden flex items-center justify-center">
-                    {/* Decorative pattern/shapes */}
-                    <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-green-500/50 blur-xl"></div>
-                    <div className="absolute -left-6 -bottom-6 w-32 h-32 rounded-full bg-green-700/50 blur-xl"></div>
-                    
-                    <Code className="w-16 h-16 text-white relative z-10 opacity-90 animate-bounce" />
-                </div>
-                
-                <div className="p-8 text-center relative">
-                    <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-white p-2 rounded-2xl shadow-lg border border-gray-100">
-                        <div className="w-16 h-16 bg-red-50 text-red-600 rounded-xl flex items-center justify-center font-bold text-xl border border-red-100">
-                            {status}
-                        </div>
-                    </div>
-                    
-                    <h1 className="mt-8 text-2xl font-bold text-gray-800 mb-3">{title.split(': ')[1]}</h1>
-                    <p className="text-gray-500 mb-8 leading-relaxed text-sm sm:text-base">
-                        {description}
-                    </p>
-                    
+        <div className="bg-background text-foreground flex min-h-screen flex-col items-center justify-center p-4">
+            <Head title={`${status}: ${heading}`} />
+
+            <div className="border-border bg-card w-full max-w-lg overflow-hidden rounded-3xl border p-8 text-center shadow-sm sm:p-10">
+                <span className="mx-auto flex size-16 items-center justify-center rounded-2xl dark:bg-white dark:p-1">
+                    <img
+                        src={asset('assets/logo-kis-new.png')}
+                        alt="Kajian Islam Sangatta"
+                        className="h-full w-full object-contain"
+                    />
+                </span>
+
+                <p className="font-heading text-gold-strong mt-6 text-6xl font-bold tracking-tight sm:text-7xl">
+                    {status}
+                </p>
+
+                <h1 className="font-heading text-foreground mt-3 text-2xl font-bold">{heading}</h1>
+                <GoldDivider className="mx-auto my-4 max-w-36" />
+                <p className="text-muted-foreground mx-auto max-w-sm text-sm leading-relaxed sm:text-base">
+                    {description}
+                </p>
+
+                <div className="mt-7 flex flex-col justify-center gap-2.5 sm:flex-row">
                     <Link
                         href="/"
-                        className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors shadow-sm hover:shadow-md border border-green-700"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition-colors"
                     >
-                        <Home size={18} />
+                        <Home className="size-4" />
                         Kembali ke Beranda
                     </Link>
-                </div>
-                
-                {/* Footer Brand */}
-                <div className="bg-gray-50 p-4 border-t border-gray-100 flex items-center justify-center gap-2">
-                    <img src="/assets/logo-kis-new.png" alt="KIS" className="h-6 w-auto opacity-70 grayscale" />
-                    <span className="text-xs font-semibold text-gray-400">Kajian Islam Sangatta</span>
+                    <Link
+                        href="/belajar-islam"
+                        className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex items-center justify-center gap-2 rounded-full border px-6 py-2.5 text-sm font-semibold transition-colors"
+                    >
+                        <BookOpen className="size-4" />
+                        Jelajahi Artikel
+                    </Link>
                 </div>
             </div>
+
+            <p className="text-muted-foreground mt-6 text-xs font-medium">
+                Kajian Islam Sangatta · kajianislamsangatta.com
+            </p>
         </div>
     );
 }

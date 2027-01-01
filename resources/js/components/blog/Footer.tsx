@@ -1,139 +1,232 @@
+import { asset } from '@/lib/utils';
+import useRadio from '@/hooks/useRadio';
 // @ts-ignore
-import { Link } from '@inertiajs/react';
-import { Instagram, Send } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import { ArrowUpRight, Instagram, MapPin, Send } from 'lucide-react';
 import { Container } from '../Container';
+import { GoldDivider } from './GoldDivider';
 
-const EightPointStar = () => (
-    <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1"
-        className="shrink-0 text-primary-foreground/40"
-        aria-hidden="true"
-    >
-        <rect x="5" y="5" width="14" height="14" />
-        <rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" />
-    </svg>
-);
-
-const hover = 'transition-colors duration-150 hover:text-primary-foreground/80';
+const footerLinkClass =
+    'text-sm text-brand-deep-foreground/75 transition-colors duration-150 hover:text-gold';
 
 export const Footer = () => {
+    const year = new Date().getFullYear();
+    const { channel } = useRadio();
+    const { app_version } = usePage<{ app_version?: string }>().props;
+    const hasPlayer = Boolean(channel.url || channel.file_path);
+
     return (
-        <footer className="bg-primary px-3 pt-10 text-primary-foreground">
-            <Container>
-                <div className="grid gap-10 py-5 lg:grid-cols-4 lg:gap-10">
-                    <div className="flex flex-col flex-wrap gap-4 lg:col-span-2">
-                        <h4 className="font-heading text-2xl font-bold">
-                            Ma'had Ibnu Katsir
-                        </h4>
-                        <p className="max-w-96 text-sm text-primary-foreground/80">
-                            Jalan Sawito Pinrang Kanal 3, Sangatta Utara, Kabupaten Kutai
-                            Timur,Provinsi Kalimantan Timur, 75683
+        <footer
+            id="kontak"
+            className={`bg-brand-deep border-gold/40 text-brand-deep-foreground kis-arch-pattern relative border-t transition-all duration-150 ${
+                hasPlayer ? 'pb-28 sm:pb-24' : ''
+            }`}
+        >
+            <Container className="max-w-7xl py-12 lg:py-16">
+                <div className="grid gap-10 lg:grid-cols-12">
+                    {/* Brand & Location Card */}
+                    <div className="space-y-5 lg:col-span-5">
+                        <div className="flex items-center gap-3">
+                            <span className="border-gold/50 flex size-12 shrink-0 items-center justify-center rounded-xl border bg-white p-1">
+                                <img
+                                    src={asset('assets/logo-kis-new.png')}
+                                    alt="Logo Kajian Islam Sangatta"
+                                    className="h-full w-full object-contain"
+                                    loading="lazy"
+                                />
+                            </span>
+                            <div>
+                                <h4 className="font-heading text-xl font-bold tracking-tight">
+                                    Ma&apos;had Ibnu Katsir
+                                </h4>
+                                <p className="text-gold text-[11px] font-semibold tracking-[0.22em] uppercase">
+                                    Kajian Islam Sangatta
+                                </p>
+                            </div>
+                        </div>
+
+                        <p className="text-brand-deep-foreground/75 max-w-md text-sm leading-relaxed">
+                            Media dakwah Islam ilmiah untuk memperdalam pemahaman Al-Qur&apos;an dan
+                            As-Sunnah sesuai pemahaman Salaf.
                         </p>
-                        <div className="h-44 w-[300px] overflow-hidden rounded-lg border border-primary-foreground/20">
-                            <iframe
-                                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d53678.28191390308!2d117.56706906143756!3d0.506908226969185!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x320a4ae32e9e0abd%3A0xafd3f94aaa6cac94!2sMa&#39;had%20Ibnu%20Katsir!5e0!3m2!1sen!2sid!4v1741762385004!5m2!1sen!2sid"
-                                width="auto"
-                                height="300"
-                                loading="lazy"
-                                title="Lokasi Ma'had Ibnu Katsir di Google Maps"
-                            ></iframe>
+
+                        <div className="border-brand-deep-foreground/15 bg-[#052a18] max-w-md rounded-2xl border p-4">
+                            <div className="flex items-start gap-2.5">
+                                <MapPin className="text-gold mt-0.5 size-4 shrink-0" />
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-brand-deep-foreground text-xs font-semibold tracking-wider uppercase">
+                                        Alamat Ma&apos;had
+                                    </p>
+                                    <p className="text-brand-deep-foreground/80 mt-1 text-sm leading-relaxed">
+                                        Jl. Sawito Pinrang Kanal 3, Sangatta Utara, Kutai Timur,
+                                        Kalimantan Timur 75683
+                                    </p>
+                                    <a
+                                        href="https://maps.google.com/?q=Ma'had+Ibnu+Katsir+Sangatta"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-gold hover:text-gold/85 mt-2.5 inline-flex items-center gap-1 text-xs font-semibold transition-colors"
+                                    >
+                                        Buka di Google Maps
+                                        <ArrowUpRight className="size-3.5" />
+                                    </a>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div className="grid gap-6 lg:col-span-2 lg:grid-cols-3">
-                        <div className="flex flex-col gap-4">
-                            <h4 className="font-heading text-2xl font-bold">Tentang</h4>
-                            <div>
-                                <ul className="flex flex-col gap-4 text-primary-foreground/90">
-                                    <li className={hover}>
-                                        <Link href="belajar-islam?category=info-mahad">
-                                            Info Mahad
-                                        </Link>
-                                    </li>
-                                    <li className={hover}>
-                                        <Link href="belajar-islam?category=info-taklim">
-                                            Info Kajian
-                                        </Link>
-                                    </li>
-                                    <li className={hover}>
-                                        <Link href="audio">Audio</Link>
-                                    </li>
-                                    <li className={hover}>
-                                        <Link href="belajar-islam?category=e-book">E-book</Link>
-                                    </li>
-                                </ul>
-                            </div>
+
+                    {/* Navigation Columns */}
+                    <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7 lg:pl-8">
+                        <div className="space-y-4">
+                            <h5 className="font-heading text-brand-deep-foreground text-base font-bold">
+                                Jelajahi
+                            </h5>
+                            <ul className="space-y-2.5">
+                                <li>
+                                    <Link
+                                        href="/belajar-islam?category=info-mahad"
+                                        className={footerLinkClass}
+                                    >
+                                        Info Mahad
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        href="/belajar-islam?category=info-taklim"
+                                        className={footerLinkClass}
+                                    >
+                                        Info Kajian
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href="/radio-online" className={footerLinkClass}>
+                                        Radio Online
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href="/audio" className={footerLinkClass}>
+                                        Audio Kajian
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href="/al-quran" className={footerLinkClass}>
+                                        Al-Quran Digital
+                                    </Link>
+                                </li>
+                            </ul>
                         </div>
-                        <div className="flex flex-col gap-4">
-                            <h4 className="font-heading text-2xl font-bold">Kategori</h4>
-                            <div>
-                                <ul className="flex flex-col gap-4 text-primary-foreground/90">
-                                    <li className={hover}>
-                                        <Link href="belajar-islam?category=artikel">Artikel</Link>
-                                    </li>
-                                    <li className={hover}>
-                                        <Link href="belajar-islam?category=poster">Poster</Link>
-                                    </li>
-                                    <li className={hover}>
-                                        <Link href="belajar-islam?category=tanya-jawab">
-                                            Tanya Jawab
-                                        </Link>
-                                    </li>
-                                    <li className={hover}>
-                                        <Link href="belajar-islam?sorting=popular">Populer</Link>
-                                    </li>
-                                </ul>
-                            </div>
+
+                        <div className="space-y-4">
+                            <h5 className="font-heading text-brand-deep-foreground text-base font-bold">
+                                Pustaka
+                            </h5>
+                            <ul className="space-y-2.5">
+                                <li>
+                                    <Link
+                                        href="/belajar-islam?category=artikel"
+                                        className={footerLinkClass}
+                                    >
+                                        Artikel Ilmiah
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        href="/belajar-islam?category=poster"
+                                        className={footerLinkClass}
+                                    >
+                                        Poster Dakwah
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        href="/belajar-islam?category=tanya-jawab"
+                                        className={footerLinkClass}
+                                    >
+                                        Tanya Jawab
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        href="/belajar-islam?category=e-book"
+                                        className={footerLinkClass}
+                                    >
+                                        E-book
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link
+                                        href="/belajar-islam?sorting=popular"
+                                        className={footerLinkClass}
+                                    >
+                                        Terpopuler
+                                    </Link>
+                                </li>
+                            </ul>
                         </div>
-                        <div className="flex flex-col gap-4">
-                            <h4 className="font-heading text-2xl font-bold">Sosial Media</h4>
-                            <div>
-                                <ul className="flex gap-4">
-                                    <li>
-                                        <a
-                                            href="https://www.instagram.com/galeripostersangatta"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            aria-label="Instagram - kajiansangatta.com"
-                                        >
-                                            <Instagram className="size-5 transition-colors duration-150 hover:text-primary-foreground/80 md:size-6" />
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a
-                                            href="https://t.me/kajianislamsangatta"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            aria-label="Channe Telegram - kajiansangatta.com"
-                                        >
-                                            <Send className="size-5 transition-colors duration-150 hover:text-primary-foreground/80 md:size-6" />
-                                        </a>
-                                    </li>
-                                </ul>
+
+                        <div className="col-span-2 space-y-4 sm:col-span-1">
+                            <h5 className="font-heading text-brand-deep-foreground text-base font-bold">
+                                Kanal Resmi
+                            </h5>
+                            <div className="flex flex-col gap-2.5">
+                                <a
+                                    href="https://whatsapp.com/channel/0029Vb6el0O6WaKuf6lIDo32"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="border-brand-deep-foreground/15 hover:border-gold hover:text-gold inline-flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors"
+                                >
+                                    <span>Channel WhatsApp</span>
+                                    <ArrowUpRight className="size-3.5" />
+                                </a>
+                                <a
+                                    href="https://t.me/kajianislamsangatta"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="border-brand-deep-foreground/15 hover:border-gold hover:text-gold inline-flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors"
+                                >
+                                    <span className="inline-flex items-center gap-2">
+                                        <Send className="size-3.5" />
+                                        Telegram
+                                    </span>
+                                    <ArrowUpRight className="size-3.5" />
+                                </a>
+                                <a
+                                    href="https://www.instagram.com/galeripostersangatta"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="border-brand-deep-foreground/15 hover:border-gold hover:text-gold inline-flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors"
+                                >
+                                    <span className="inline-flex items-center gap-2">
+                                        <Instagram className="size-3.5" />
+                                        Instagram
+                                    </span>
+                                    <ArrowUpRight className="size-3.5" />
+                                </a>
                             </div>
                         </div>
                     </div>
                 </div>
-                {/* Footer Bottom Section */}
-                <div className="mt-5 py-6">
-                    <div className="mx-auto mb-6 flex max-w-md items-center justify-center gap-4">
-                        <div className="h-px flex-1 bg-primary-foreground/20" />
-                        <EightPointStar />
-                        <div className="h-px flex-1 bg-primary-foreground/20" />
-                    </div>
 
-                    <div className="flex flex-col items-center gap-3 text-center">
-                        <p className="text-sm font-light tracking-wide text-primary-foreground/70">
+                {/* Bottom Divider */}
+                <div className="mt-10 pt-4">
+                    <GoldDivider tone="brand" className="mx-auto mb-6 max-w-sm" />
+                    <div className="flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:text-left">
+                        <p className="font-heading text-brand-deep-foreground/90 text-sm italic">
                             Ambil dan sebarkan faedahnya
                         </p>
-                        <p className="text-[11px] text-primary-foreground/60">
-                            © 2025 Yayasan Ibnu Katsir Kutai Timur, Semua konten boleh
-                            disebarluaskan.
-                        </p>
+                        <div className="flex flex-wrap items-center justify-center gap-2 text-brand-deep-foreground/60 text-xs">
+                            <span>
+                                © {year} Yayasan Ibnu Katsir Kutai Timur · kajianislamsangatta.com
+                            </span>
+                            {app_version && (
+                                <span
+                                    title={`Versi aplikasi: ${app_version}`}
+                                    className="border-gold/30 bg-[#052a18] text-gold/90 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium"
+                                >
+                                    {app_version}
+                                </span>
+                            )}
+                        </div>
                     </div>
                 </div>
             </Container>

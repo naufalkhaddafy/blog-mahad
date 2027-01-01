@@ -1,5 +1,5 @@
-import { BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BookOpen } from 'lucide-react';
 
 export const EmptyPost = ({
     className,
@@ -11,12 +11,14 @@ export const EmptyPost = ({
     return (
         <div
             className={cn(
-                'col-span-5 flex flex-col items-center gap-2 py-10 text-center text-muted-foreground',
+                'flex flex-col items-center justify-center gap-3 py-10 text-center',
                 className,
             )}
         >
-            <BookOpen className="size-8 opacity-50" />
-            <p className="text-sm lg:text-base">{children}</p>
+            <span className="bg-secondary text-gold-strong inline-flex size-12 items-center justify-center rounded-full">
+                <BookOpen className="size-5" />
+            </span>
+            <p className="text-muted-foreground max-w-sm text-sm lg:text-base">{children}</p>
         </div>
     );
 };

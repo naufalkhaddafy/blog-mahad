@@ -67,6 +67,13 @@ class RecordingController extends Controller
         return Inertia('Blogs/AudioKajian/Index', [
             'recordings' => $recordings,
             'search' => $request->search ?? '',
+            'meta' => (object) [
+                'title' => 'Audio Kajian - Kajian Islam Sangatta',
+                'description' => 'Dengarkan koleksi audio kajian Islam ilmiah dari para Asatidz. Tersedia rekaman kajian rutin dan dauroh dari Kajian Islam Sangatta.',
+                'url' => url()->current(),
+                'image' => asset('assets/logo-kis-share-new.png'),
+                'type' => 'website',
+            ],
         ]);
     }
 

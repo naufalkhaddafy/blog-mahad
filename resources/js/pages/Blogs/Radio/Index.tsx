@@ -1,166 +1,275 @@
 import { QuranPromoModal } from '@/components/blog/QuranPromoModal';
 import { Container } from '@/components/Container';
-import { SkeletonRadioCard } from '@/components/blog/SkeletonCards';
-import { Card } from '@/components/ui/card';
 import useRadio, { channelParams } from '@/hooks/useRadio';
 import BlogLayout from '@/layouts/BlogLayout';
 import { BreadcrumbItem } from '@/types';
 // @ts-ignore
 import { Head } from '@inertiajs/react';
-import { CheckCheck, Headphones, Share2 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { ArrowUpRight, CheckCheck, Headphones, Play, Radio, Share2 } from 'lucide-react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Beranda',
-        href: '/',
-    },
-    {
-        title: 'Radio Online',
-        href: '',
-    },
+    { title: 'Beranda', href: '/' },
+    { title: 'Radio Online', href: '/radio-online' },
 ];
 
-const Index = ({ channels: initiateChannels }: { channels: channelParams[] }) => {
-    const { setChannelPlay } = useRadio();
-    const [copy, setCopy] = useState<{ [key: string]: boolean }>({});
-    const [channels, setChannels] = useState<channelParams[]>(initiateChannels);
-    const [isLoading, setIsLoading] = useState(true);
-    // Initialize Laravel Echo for real-time updates
-    useEffect(() => {
-        window.Echo.channel('radio-update').listen('.RadioUpdate', (e: any) => {
-            setChannels((prevChannels) => {
-                return prevChannels.map((channel) => {
-                    if (channel.id === e.data.id) {
-                        // Kalau id sama, update dengan data baru
-                        return { ...channel, ...e.data };
-                    }
-                    return channel; // kalau id beda, kembalikan channel asli
-                });
-            });
-        });
-        return () => {
-            window.Echo.leave('radio-update');
-        };
-    }, []);
+const Index = ({ channels: initialChannels }: { channels: channelParams[] }) => {
+    const { setChannelPlay, channel: activeChannel, channelUpdates } = useRadio();
+    const [copiedId, setCopiedId] = useState<number | null>(null);
 
-    useEffect(() => {
-        const timer = setTimeout(() => setIsLoading(false), 800);
-        return () => clearTimeout(timer);
-    }, []);
+    const channels = initialChannels.map((ch) => {
+        const update = channelUpdates[ch.id];
+        if (!update) return ch;
+        return {
+            ...ch,
+            ...update,
+            stats: {
+                name: update.stats?.name ?? ch.stats?.name ?? '',
+                listeners: update.stats?.listeners ?? ch.stats?.listeners ?? 0,
+                description: update.stats?.description ?? ch.stats?.description ?? '',
+            },
+        };
+    });
 
     const copyToClipboard = (channelId: number) => {
-        const url = window.location.href;
-        navigator.clipboard.writeText(url);
-        setCopy({ ...copy, [channelId]: true });
-        setTimeout(() => {
-            setCopy({ [channelId]: false });
-        }, 2000);
+        navigator.clipboard.writeText(window.location.href);
+        setCopiedId(channelId);
+        setTimeout(() => setCopiedId(null), 2000);
     };
+
+    const liveChannels = channels.filter((c) => c.status === 'live');
+    const featuredChannel = liveChannels[0] || channels[0] || null;
 
     return (
         <>
             <QuranPromoModal />
             <Head title="Radio Islam Sangatta">
-                <meta name="author" content="Kajian Islam Sangatta"></meta>
-                <meta name="robots" content="index, follow"></meta>
+                <meta name="author" content="Kajian Islam Sangatta" />
+                <meta name="robots" content="index, follow" />
                 <meta
+                    head-key="description"
                     name="description"
                     content="Kajian Islam Sangatta, Media belajar untuk memperdalam pemahaman tentang Al-Qur'an, Hadits, dan ajaran Islam sesuai dengan pemahaman Salaf! - kajianislamsangatta.com"
-                ></meta>
+                />
             </Head>
-            <Container className="max-w-5xl">
-                <header className="border-b border-border py-10">
-                    <h1 className="sr-only">{'Radio Islam Sangatta'}</h1>
-                    <div className="flex flex-wrap items-center justify-between gap-5">
+
+            {/* Clean Editorial Header */}
+            <section className="pt-8 pb-6 lg:pt-12">
+                <Container className="max-w-6xl">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div>
-                            <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-                                Radio Online
-                            </p>
-                            <h2 className="font-heading mt-1 text-2xl font-bold text-foreground lg:text-3xl">
+                            <div className="inline-flex items-center gap-2">
+                                <span className="bg-gold inline-block h-1.5 w-1.5 rotate-45" />
+                                <p className="text-gold-strong text-[11px] font-semibold tracking-[0.22em] uppercase">
+                                    Radio Streaming
+                                </p>
+                            </div>
+                            <h1 className="font-heading text-foreground mt-2 text-3xl font-bold tracking-tight lg:text-4xl">
                                 Radio Islam Sangatta
-                            </h2>
-                            <p className="text-sm text-muted-foreground lg:text-lg">
-                                Mendengarkan Kajian Islam Ilmiah
+                            </h1>
+                            <p className="text-muted-foreground mt-2 text-sm lg:text-base">
+                                Dengarkan siaran langsung kajian Islam ilmiah dari Sangatta dan
+                                sekitarnya.
                             </p>
                         </div>
+
+                        <div className="border-border bg-card inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold">
+                            <span className="relative flex size-2.5" aria-hidden="true">
+                                {channels.length > 0 && (
+                                    <span
+                                        className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
+                                            liveChannels.length > 0 ? 'bg-gold' : 'bg-emerald-500'
+                                        }`}
+                                    />
+                                )}
+                                <span
+                                    className={`relative inline-flex size-2.5 rounded-full ${
+                                        liveChannels.length > 0
+                                            ? 'bg-gold'
+                                            : channels.length > 0
+                                              ? 'bg-emerald-500'
+                                              : 'bg-muted-foreground/50'
+                                    }`}
+                                />
+                            </span>
+                            <span>
+                                {liveChannels.length > 0
+                                    ? `${liveChannels.length} Channel Live`
+                                    : `${channels.length} Channel Tersedia`}
+                            </span>
+                        </div>
                     </div>
-                </header>
-                <section className="relative py-10">
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        {isLoading
-                            ? Array.from({ length: 4 }).map((_, i) => (
-                                <SkeletonRadioCard key={i} />
-                            ))
-                            : channels.map((channel, index) => (
-                                <Card
-                                    key={index}
-                                    className="flex h-full flex-col p-5 transition-colors duration-150 hover:border-primary/50"
-                                    onClick={() => setChannelPlay(channel)}
-                                >
-                                    <div className="flex h-full flex-col">
-                                        <div className="flex gap-5">
+
+                    {/* Featured Studio Spotlight */}
+                    {featuredChannel && (
+                        <div className="bg-brand-deep kis-arch-pattern text-brand-deep-foreground border-gold/40 mt-7 flex flex-col items-start justify-between gap-6 rounded-3xl border p-6 sm:flex-row sm:items-center sm:p-8">
+                            <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+                                <img
+                                    src={featuredChannel.image}
+                                    alt={featuredChannel.name}
+                                    className="border-gold/50 size-16 shrink-0 rounded-2xl border object-cover sm:size-20"
+                                />
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                        {featuredChannel.status === 'live' && (
+                                            <span className="bg-gold text-gold-foreground rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase">
+                                                Live Now
+                                            </span>
+                                        )}
+                                        <span className="text-brand-deep-foreground/70 inline-flex items-center gap-1 text-xs">
+                                            <Headphones className="text-gold size-3.5" />
+                                            {featuredChannel.stats?.listeners ?? 0} pendengar
+                                        </span>
+                                    </div>
+                                    <h2 className="font-heading mt-1.5 truncate text-xl font-bold sm:text-2xl">
+                                        {featuredChannel.name}
+                                    </h2>
+                                    <p className="text-brand-deep-foreground/75 mt-1 line-clamp-2 text-xs sm:text-sm">
+                                        {featuredChannel.stats?.description ||
+                                            featuredChannel.description ||
+                                            'Siaran kajian Islam ilmiah.'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setChannelPlay(featuredChannel)}
+                                className="bg-gold text-gold-foreground hover:bg-gold/90 inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition-colors sm:w-auto"
+                            >
+                                <Play className="size-4 fill-current" />
+                                <span>
+                                    {activeChannel?.id === featuredChannel.id &&
+                                    activeChannel?.type !== 'recording'
+                                        ? 'Sedang Diputar'
+                                        : 'Putar Siaran'}
+                                </span>
+                            </button>
+                        </div>
+                    )}
+                </Container>
+            </section>
+
+            {/* All Channels Grid */}
+            <section className="pt-4 pb-16">
+                <Container className="max-w-6xl">
+                    {channels.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                            {channels.map((ch) => {
+                                const isLive = ch.status === 'live';
+                                const isPlaying =
+                                    activeChannel?.id === ch.id && activeChannel?.type !== 'recording';
+
+                                return (
+                                    <article
+                                        key={ch.id}
+                                        className={`flex h-full flex-col rounded-2xl border p-5 transition-all duration-150 ${
+                                            isPlaying
+                                                ? 'border-gold bg-card ring-gold/25 ring-1'
+                                                : 'border-border bg-card hover:border-primary/45 hover:shadow-sm'
+                                        }`}
+                                    >
+                                        <div className="flex items-start gap-3.5">
                                             <img
-                                                src={channel.image}
-                                                className="aspect-square w-15"
-                                                alt={channel.name}
+                                                src={ch.image}
+                                                className="border-border size-14 shrink-0 rounded-xl border object-cover"
+                                                alt={ch.name}
                                             />
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-start gap-3 sm:gap-4">
-                                                    <h3 className="font-heading font-bold line-clamp-2">{channel.name}</h3>
-                                                    {channel.status === 'live' ? (
-                                                        <span className="mt-0.5 flex shrink-0 animate-pulse items-center rounded-sm bg-red-700 px-2 py-1 text-xs text-white">
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <h3 className="font-heading text-foreground line-clamp-1 text-base font-bold">
+                                                        {ch.name}
+                                                    </h3>
+                                                    {isLive && (
+                                                        <span className="bg-gold text-gold-foreground rounded-full px-2 py-0.5 text-[10px] font-bold uppercase">
                                                             Live
                                                         </span>
-                                                    ) : null}
+                                                    )}
                                                 </div>
-                                                <p className="flex items-center gap-3 text-muted-foreground">
-                                                    <Headphones className="size-4 lg:size-5" />{' '}
-                                                    {channel.stats?.listeners}
+                                                <p className="text-muted-foreground mt-1 inline-flex items-center gap-1 text-xs">
+                                                    <Headphones className="text-primary size-3.5" />
+                                                    <span>{ch.stats?.listeners ?? 0} pendengar</span>
                                                 </p>
                                             </div>
                                         </div>
-                                        <p className="my-4 line-clamp-2 text-muted-foreground">{channel.stats?.description}</p>
-                                        <div className="mt-auto flex items-center gap-4">
-                                            {copy[channel.id] ? (
-                                                <span className="flex items-center gap-1 text-xs font-semibold text-primary antialiased">
-                                                    <CheckCheck className="size-4" />
-                                                    copied on clipboard
-                                                </span>
-                                            ) : (
-                                                <Share2
-                                                    className="size-4 cursor-pointer transition-colors duration-150 hover:text-primary lg:size-5"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        copyToClipboard(channel.id);
-                                                    }}
-                                                />
-                                            )}
+
+                                        <p className="text-muted-foreground mt-4 line-clamp-2 flex-1 text-sm leading-relaxed">
+                                            {ch.stats?.description ||
+                                                ch.description ||
+                                                'Siaran kajian Islam ilmiah.'}
+                                        </p>
+
+                                        <div className="border-border/70 mt-5 flex items-center justify-between gap-2 border-t pt-4">
+                                            <button
+                                                type="button"
+                                                onClick={() => setChannelPlay(ch)}
+                                                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                                                    isPlaying
+                                                        ? 'bg-gold text-gold-foreground'
+                                                        : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                                                }`}
+                                            >
+                                                <Play className="size-3.5 fill-current" />
+                                                <span>{isPlaying ? 'Diputar' : 'Putar'}</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                aria-label={`Bagikan ${ch.name}`}
+                                                onClick={() => copyToClipboard(ch.id)}
+                                                className="text-muted-foreground hover:bg-secondary hover:text-primary inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition-colors"
+                                            >
+                                                {copiedId === ch.id ? (
+                                                    <>
+                                                        <CheckCheck className="text-primary size-4" />
+                                                        <span className="text-primary">Tersalin</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Share2 className="size-4" />
+                                                        <span>Bagikan</span>
+                                                    </>
+                                                )}
+                                            </button>
                                         </div>
-                                    </div>
-                                </Card>
-                            ))}
-                    </div>
-                    <div className="mt-8 lg:mt-12 w-full">
-                        <div className="mx-auto flex w-full flex-col items-center gap-4 rounded-lg bg-primary p-6 text-primary-foreground lg:flex-row lg:justify-between lg:p-10">
-                            <h2 className="text-md text-center font-semibold lg:text-xl">
-                                Dapatkan informasi siaran langsung
-                            </h2>
-                            <a
-                                href="https://whatsapp.com/channel/0029Vb6el0O6WaKuf6lIDo32"
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-md flex cursor-pointer items-center gap-2 rounded-md border-2 border-primary-foreground px-4 py-2 font-medium transition-colors duration-150 hover:bg-primary-foreground hover:text-primary lg:px-6 lg:py-3"
-                            >
-                                Gabung disini
-                            </a>
+                                    </article>
+                                );
+                            })}
                         </div>
+                    ) : (
+                        <div className="border-border bg-card rounded-2xl border border-dashed py-14 text-center">
+                            <Radio className="text-muted-foreground/60 mx-auto size-10" />
+                            <p className="text-muted-foreground mt-3 text-sm">
+                                Belum ada channel radio yang tersedia saat ini.
+                            </p>
+                        </div>
+                    )}
+
+                    {/* WhatsApp Notification Banner */}
+                    <div className="border-border bg-card mt-10 flex flex-col items-start justify-between gap-5 rounded-3xl border p-6 sm:flex-row sm:items-center sm:p-8">
+                        <div>
+                            <p className="text-gold-strong text-[11px] font-semibold tracking-[0.2em] uppercase">
+                                Notifikasi Siaran
+                            </p>
+                            <h2 className="font-heading text-foreground mt-1 text-xl font-bold lg:text-2xl">
+                                Dapatkan info setiap siaran langsung dimulai
+                            </h2>
+                        </div>
+                        <a
+                            href="https://whatsapp.com/channel/0029Vb6el0O6WaKuf6lIDo32"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex shrink-0 items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-colors"
+                        >
+                            Gabung Channel WhatsApp <ArrowUpRight className="size-4" />
+                        </a>
                     </div>
-                </section>
-            </Container>
+                </Container>
+            </section>
         </>
     );
 };
+
 export default Index;
 
 Index.layout = (page: React.ReactNode) => <BlogLayout breadcrumbs={breadcrumbs} children={page} />;

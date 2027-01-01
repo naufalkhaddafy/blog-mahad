@@ -110,7 +110,7 @@ const footerNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, app_version } = usePage<SharedData & { app_version?: string }>().props;
     const isSuperAdmin = auth.roles?.includes('super-admin');
 
     return (
@@ -137,6 +137,14 @@ export function AppSidebar() {
             <SidebarFooter>
                 {isSuperAdmin && <NavFooter items={footerNavItems} className="mt-auto" />}
                 <NavUser />
+                {app_version && (
+                    <div className="text-muted-foreground flex items-center justify-between border-t px-2 pt-2 text-[11px] group-data-[collapsible=icon]:hidden">
+                        <span>Versi</span>
+                        <span className="bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold">
+                            {app_version}
+                        </span>
+                    </div>
+                )}
             </SidebarFooter>
         </Sidebar>
     );

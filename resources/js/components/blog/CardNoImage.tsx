@@ -2,7 +2,6 @@ import useBookmark from '@/hooks/useBookmark';
 import { getLimitTextContent } from '@/lib/utils';
 import { PostProps } from '@/pages/Posts/Partials/Type';
 import { BookmarkCheck, BookmarkPlus, Clock } from 'lucide-react';
-import { Card } from '../ui/card';
 import Badge from './Badge';
 
 export const CardNoImage = ({ dataPost }: { dataPost: PostProps }) => {
@@ -10,45 +9,49 @@ export const CardNoImage = ({ dataPost }: { dataPost: PostProps }) => {
     const isBookmarked = bookmarks.some((item) => item.slug === dataPost.slug);
 
     return (
-        <Card className="group cursor-pointer p-4 transition-colors duration-150 hover:border-primary/50">
-            <div className="grid">
-                <div className="flex items-start justify-between">
-                    <div className="flex flex-wrap items-center gap-2 px-1 py-2">
-                        <Badge>{dataPost.category?.name || 'No Category'}</Badge>
-                        {dataPost.tags.map((data, index) => (
-                            <Badge key={index}>{data.label}</Badge>
-                        ))}
-                    </div>
-                    <div>
-                        {isBookmarked ? (
-                            <BookmarkCheck
-                                className="size-5.5 cursor-pointer text-primary lg:size-7"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    removeBoomark(dataPost.slug);
-                                }}
-                            />
-                        ) : (
-                            <BookmarkPlus
-                                className="size-5.5 cursor-pointer text-primary lg:size-7"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    addBookmark({
-                                        slug: dataPost.slug,
-                                        title: dataPost.title,
-                                        image: dataPost.imageSrc,
-                                    });
-                                }}
-                            />
-                        )}
-                    </div>
+        <article className="group border-border bg-card hover:border-primary/45 flex h-full cursor-pointer flex-col rounded-xl border p-5 transition-colors duration-150">
+            <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="gold">{dataPost.category?.name || 'Artikel'}</Badge>
+                    {dataPost.tags?.slice(0, 2).map((tag, index) => (
+                        <Badge key={index}>{tag.label}</Badge>
+                    ))}
                 </div>
-                <h3 className="font-heading text-lg font-semibold">{dataPost.title}</h3>
-                <span className="flex items-center gap-2 py-1 text-sm text-muted-foreground">
-                    <Clock className="size-4" /> {dataPost.created_at}
-                </span>
-                <p className="text-justify">{getLimitTextContent(dataPost.description, 150)}</p>
+                <button
+                    type="button"
+                    aria-label={isBookmarked ? 'Hapus dari daftar bacaan' : 'Simpan artikel'}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (isBookmarked) {
+                            removeBoomark(dataPost.slug);
+                        } else {
+                            addBookmark({
+                                slug: dataPost.slug,
+                                title: dataPost.title,
+                                image: dataPost.imageSrc,
+                            });
+                        }
+                    }}
+                    className="text-muted-foreground hover:bg-secondary hover:text-primary inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors duration-150"
+                >
+                    {isBookmarked ? (
+                        <BookmarkCheck className="text-primary size-4" />
+                    ) : (
+                        <BookmarkPlus className="size-4" />
+                    )}
+                </button>
             </div>
-        </Card>
+            <h3 className="font-heading text-foreground group-hover:text-primary mt-2.5 text-lg leading-snug font-bold transition-colors">
+                {dataPost.title}
+            </h3>
+            <p className="text-muted-foreground mt-2 line-clamp-3 text-sm leading-relaxed">
+                {getLimitTextContent(dataPost.description, 160)}
+            </p>
+            <div className="text-muted-foreground mt-auto flex items-center gap-1.5 pt-3.5 text-xs">
+                <Clock className="size-3.5" />
+                {dataPost.created_at}
+            </div>
+        </article>
     );
 };

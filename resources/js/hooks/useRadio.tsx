@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { globalAudio } from '@/lib/globalAudio';
 
 export type channelParams = {
@@ -23,6 +23,8 @@ type RadioContextType = {
     onPlay: boolean;
     playlist: channelParams[];
     currentIndex: number;
+    channelUpdates: Record<number, Partial<channelParams>>;
+    anyLive: boolean | null;
     setChannelPlay: (channelPlay?: channelParams) => void;
     setPlaylist: (list: channelParams[], startIndex?: number) => void;
     playNext: () => void;
@@ -47,33 +49,98 @@ const defaultChannel: channelParams = {
 
 const RadioContext = createContext<RadioContextType | undefined>(undefined);
 
+const normalizeBroadcastPayload = (raw: any): Partial<channelParams> & { id: number } | null => {
+    if (!raw || typeof raw.id === 'undefined') return null;
+
+    const statusValue =
+        typeof raw.status === 'object' && raw.status !== null ? raw.status.value : raw.status;
+
+    return {
+        id: Number(raw.id),
+        name: raw.name,
+        description: raw.description,
+        status: statusValue,
+        url: raw.url,
+        image: raw.image,
+        stats: {
+            listeners: raw.stats?.listeners ?? raw.currentlisteners ?? 0,
+            name: raw.stats?.name ?? raw.servertitle ?? raw.name ?? '',
+            description: raw.stats?.description ?? raw.songtitle ?? raw.description ?? '',
+        },
+    };
+};
+
 export const RadioProvider = ({ children }: { children: React.ReactNode }) => {
-    // Subscribe to global audio manager changes
     const [, forceUpdate] = useState(0);
+    const [channelUpdates, setChannelUpdates] = useState<Record<number, Partial<channelParams>>>({});
 
     useEffect(() => {
         const unsub = globalAudio.subscribe(() => {
             forceUpdate((n) => n + 1);
         });
-        return () => { unsub(); };
+        return () => {
+            unsub();
+        };
+    }, []);
+
+    // Centralized real-time WebSocket subscription for radio status/title/listeners
+    useEffect(() => {
+        if (typeof window === 'undefined' || !window.Echo) return;
+
+        const echoChannel = window.Echo.channel('radio-update');
+        echoChannel.listen('.RadioUpdate', (e: any) => {
+            const payload = normalizeBroadcastPayload(e?.data);
+            if (!payload) return;
+
+            setChannelUpdates((prev) => ({
+                ...prev,
+                [payload.id]: {
+                    ...prev[payload.id],
+                    ...payload,
+                },
+            }));
+
+            // Sync currently playing live radio metadata in the bottom player
+            const current = globalAudio.channel;
+            if (current && current.type !== 'recording' && current.id === payload.id) {
+                globalAudio.setChannel({
+                    ...current,
+                    ...payload,
+                    stats: {
+                        name: payload.stats?.name ?? current.stats?.name ?? '',
+                        listeners: payload.stats?.listeners ?? current.stats?.listeners ?? 0,
+                        description:
+                            payload.stats?.description ?? current.stats?.description ?? '',
+                    },
+                });
+            }
+        });
+
+        return () => {
+            window.Echo.leave('radio-update');
+        };
     }, []);
 
     const channel = globalAudio.channel ?? defaultChannel;
     const playlist = globalAudio.playlist;
     const currentIndex = globalAudio.currentIndex;
 
+    const updateValues = Object.values(channelUpdates);
+    const anyLive =
+        updateValues.length > 0 ? updateValues.some((ch) => ch.status === 'live') : null;
+
     const setChannelPlay = (value?: channelParams | null) => {
         if (!value) {
-            // Stop & clear
             globalAudio.audio.pause();
             globalAudio.audio.src = '';
             globalAudio.setChannel(null);
             globalAudio.setPlaylist([], -1);
         } else {
             globalAudio.setChannel(value);
-            const src = value.type === 'recording'
-                ? `/stream-recording/${value.id}?v=${value.updated_at ? new Date(value.updated_at).getTime() : new Date().getTime()}`
-                : `${value.url}/stream`;
+            const src =
+                value.type === 'recording'
+                    ? `/stream-recording/${value.id}?v=${value.updated_at ? new Date(value.updated_at).getTime() : Date.now()}`
+                    : `${value.url}/stream`;
             globalAudio.audio.src = src;
             globalAudio.audio.play().catch((e) => console.error('Playback failed', e));
         }
@@ -83,9 +150,10 @@ export const RadioProvider = ({ children }: { children: React.ReactNode }) => {
         globalAudio.setPlaylist(list, startIndex);
         const track = list[startIndex];
         if (track) {
-            const src = track.type === 'recording'
-                ? `/stream-recording/${track.id}?v=${track.updated_at ? new Date(track.updated_at).getTime() : new Date().getTime()}`
-                : `${track.url}/stream`;
+            const src =
+                track.type === 'recording'
+                    ? `/stream-recording/${track.id}?v=${track.updated_at ? new Date(track.updated_at).getTime() : Date.now()}`
+                    : `${track.url}/stream`;
             globalAudio.audio.src = src;
             globalAudio.audio.play().catch((e) => console.error('Playback failed', e));
         }
@@ -97,9 +165,10 @@ export const RadioProvider = ({ children }: { children: React.ReactNode }) => {
             globalAudio.setCurrentIndex(nextIndex);
             globalAudio.setChannel(playlist[nextIndex]);
             const track = playlist[nextIndex];
-            const src = track.type === 'recording'
-                ? `/stream-recording/${track.id}?v=${track.updated_at ? new Date(track.updated_at).getTime() : new Date().getTime()}`
-                : `${track.url}/stream`;
+            const src =
+                track.type === 'recording'
+                    ? `/stream-recording/${track.id}?v=${track.updated_at ? new Date(track.updated_at).getTime() : Date.now()}`
+                    : `${track.url}/stream`;
             globalAudio.audio.src = src;
             globalAudio.audio.play().catch((e) => console.error('Playback failed', e));
         }
@@ -111,9 +180,10 @@ export const RadioProvider = ({ children }: { children: React.ReactNode }) => {
             globalAudio.setCurrentIndex(prevIndex);
             globalAudio.setChannel(playlist[prevIndex]);
             const track = playlist[prevIndex];
-            const src = track.type === 'recording'
-                ? `/stream-recording/${track.id}?v=${track.updated_at ? new Date(track.updated_at).getTime() : new Date().getTime()}`
-                : `${track.url}/stream`;
+            const src =
+                track.type === 'recording'
+                    ? `/stream-recording/${track.id}?v=${track.updated_at ? new Date(track.updated_at).getTime() : Date.now()}`
+                    : `${track.url}/stream`;
             globalAudio.audio.src = src;
             globalAudio.audio.play().catch((e) => console.error('Playback failed', e));
         }
@@ -122,25 +192,32 @@ export const RadioProvider = ({ children }: { children: React.ReactNode }) => {
     const hasNext = currentIndex < playlist.length - 1;
     const hasPrev = currentIndex > 0;
 
-    // Update Media Session (Lock Screen Controls)
     useEffect(() => {
-        if ('mediaSession' in navigator && channel.id !== 0) {
+        if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+
+        if (channel.id !== 0) {
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: channel.name,
-                artist: channel.type === 'recording' ? 'Kajian Islam Sangatta' : 'Kajian Islam Sangatta',
-                album: channel.description || 'Audio Kajian',
+                artist: 'Kajian Islam Sangatta',
+                album: channel.stats?.description || channel.description || 'Audio Kajian',
                 artwork: [
-                    { src: channel.image || '/assets/logo-kis-new.png', sizes: '512x512', type: 'image/png' }
-                ]
+                    {
+                        src: channel.image || '/assets/logo-kis-new.png',
+                        sizes: '512x512',
+                        type: 'image/png',
+                    },
+                ],
             });
 
-            navigator.mediaSession.setActionHandler('play', () => { globalAudio.audio.play().catch(e => console.error(e)); });
-            navigator.mediaSession.setActionHandler('pause', () => { globalAudio.audio.pause(); });
-
+            navigator.mediaSession.setActionHandler('play', () => {
+                globalAudio.audio.play().catch((e) => console.error(e));
+            });
+            navigator.mediaSession.setActionHandler('pause', () => {
+                globalAudio.audio.pause();
+            });
             navigator.mediaSession.setActionHandler('previoustrack', hasPrev ? playPrev : null);
             navigator.mediaSession.setActionHandler('nexttrack', hasNext ? playNext : null);
-        } else if ('mediaSession' in navigator) {
-            // Clear metadata if nothing is playing
+        } else {
             navigator.mediaSession.metadata = null;
         }
     }, [channel, hasPrev, hasNext]);
@@ -148,9 +225,11 @@ export const RadioProvider = ({ children }: { children: React.ReactNode }) => {
     const value: RadioContextType = {
         channel,
         setChannelPlay,
-        onPlay: !globalAudio.audio.paused,
+        onPlay: typeof window !== 'undefined' ? !globalAudio.audio.paused : false,
         playlist,
         currentIndex,
+        channelUpdates,
+        anyLive,
         setPlaylist,
         playNext,
         playPrev,

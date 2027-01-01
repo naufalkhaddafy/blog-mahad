@@ -1,17 +1,16 @@
-// @ts-ignore
-import { Head, router } from '@inertiajs/react';
-import BlogLayout from '@/layouts/BlogLayout';
 import { Container } from '@/components/Container';
 import useRadio from '@/hooks/useRadio';
-import { Play, Pause, Search, ChevronDown, ChevronUp, Mic } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { parseRecordingTitle } from '@/lib/format';
+import BlogLayout from '@/layouts/BlogLayout';
 import { BreadcrumbItem } from '@/types';
-
-import { RadioPlay } from '@/components/blog/RadioPlay';
+// @ts-ignore
+import { Head, router } from '@inertiajs/react';
+import { ChevronDown, Download, Mic, Pause, Play, Search, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Beranda', href: '/' },
-    { title: 'Audio Kajian', href: '' },
+    { title: 'Audio Kajian', href: '/audio' },
 ];
 
 interface Recording {
@@ -46,12 +45,10 @@ const Index = ({ recordings, search }: IndexProps) => {
 
     const years = Object.keys(recordings).sort((a, b) => Number(b) - Number(a));
     const totalRecordings = years.reduce((sum, year) => sum + recordings[year].length, 0);
-
-    // Build flat playlist from all years (sorted newest first)
     const allRecordings = years.flatMap((year) => recordings[year]);
 
-    const buildPlaylist = () => {
-        return allRecordings.map((rec) => ({
+    const buildPlaylist = () =>
+        allRecordings.map((rec) => ({
             id: rec.id,
             name: rec.title,
             file_path: rec.file_path,
@@ -64,20 +61,22 @@ const Index = ({ recordings, search }: IndexProps) => {
                 description: rec.created_at_formatted,
             },
         }));
-    };
 
-    // Auto-search with debounce
     useEffect(() => {
         if (isFirstRender.current) {
             isFirstRender.current = false;
             return;
         }
         const timeout = setTimeout(() => {
-            router.get('/audio', { search: searchQuery || undefined }, {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            });
+            router.get(
+                '/audio',
+                { search: searchQuery || undefined },
+                {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                },
+            );
         }, 400);
         return () => clearTimeout(timeout);
     }, [searchQuery]);
@@ -92,171 +91,218 @@ const Index = ({ recordings, search }: IndexProps) => {
         setPlaylist(playlist, index >= 0 ? index : 0);
     };
 
-    const isCurrentlyPlaying = (rec: Recording) => {
-        return channel?.id === rec.id && channel?.type === 'recording';
-    };
+    const isCurrentlyPlaying = (rec: Recording) =>
+        channel?.id === rec.id && channel?.type === 'recording';
 
     return (
         <>
             <Head title="Audio Kajian - Kajian Islam Sangatta">
-                <link rel="preconnect" href="https://fonts.bunny.net" />
-                <link
-                    href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600"
-                    rel="stylesheet"
+                <meta name="author" content="Kajian Islam Sangatta" />
+                <meta name="robots" content="index, follow" />
+                <meta
+                    head-key="description"
+                    name="description"
+                    content="Dengarkan koleksi audio kajian Islam ilmiah dari para Asatidz. Tersedia rekaman kajian rutin dan dauroh dari Kajian Islam Sangatta."
                 />
-                <meta name="author" content="Kajian Islam Sangatta"></meta>
-                <meta name="robots" content="index, follow"></meta>
-                <meta name="description" content="Dengarkan koleksi audio kajian Islam ilmiah dari para Asatidz. Tersedia rekaman kajian rutin dan dauroh dari Kajian Islam Sangatta." />
             </Head>
 
-            <Container className="max-w-4xl">
-                <div className="py-8 lg:py-12">
-                    {/* Header */}
-                        <div className="text-center mb-8">
-                            <div className="inline-flex items-center justify-center rounded-lg bg-secondary mb-4">
-                                <Mic className="w-8 h-8 text-primary" />
+            {/* Clean Header + Search */}
+            <section className="pt-8 pb-6 lg:pt-12">
+                <Container className="max-w-5xl">
+                    <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+                        <div>
+                            <div className="inline-flex items-center gap-2">
+                                <span className="bg-gold inline-block h-1.5 w-1.5 rotate-45" />
+                                <p className="text-gold-strong text-[11px] font-semibold tracking-[0.22em] uppercase">
+                                    Arsip Rekaman
+                                </p>
                             </div>
-                            
-                            <h1 className="font-heading text-2xl lg:text-3xl font-bold text-foreground mb-2">
+                            <h1 className="font-heading text-foreground mt-2 text-3xl font-bold tracking-tight lg:text-4xl">
                                 Audio Kajian
                             </h1>
-                            <p className="text-sm text-muted-foreground">
-                                {totalRecordings} rekaman audio kajian tersedia
+                            <p className="text-muted-foreground mt-2 text-sm lg:text-base">
+                                {totalRecordings} rekaman audio kajian ilmiah siap disimak dan
+                                diunduh.
                             </p>
                         </div>
 
-                    {/* Search Bar */}
-                        <div className="relative mb-8 max-w-md mx-auto">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <div className="relative w-full lg:w-80">
+                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
                             <input
                                 type="text"
-                                placeholder="Cari judul audio kajian..."
-                                className="w-full pl-10 pr-4 py-3 rounded-lg border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="Cari judul atau pemateri..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
+                                className="border-border bg-card text-foreground placeholder:text-muted-foreground w-full rounded-full border py-2.5 pr-10 pl-11 text-sm focus:border-[var(--primary)] focus:outline-none"
                             />
                             {searchQuery && (
                                 <button
+                                    type="button"
+                                    aria-label="Hapus pencarian"
                                     onClick={() => setSearchQuery('')}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground font-semibold cursor-pointer"
+                                    className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer p-1"
                                 >
-                                    Reset
+                                    <X className="size-4" />
                                 </button>
                             )}
                         </div>
+                    </div>
+                </Container>
+            </section>
 
-                    {/* Modern List Layout */}
+            {/* Recordings List */}
+            <section className="pb-16">
+                <Container className="max-w-5xl">
                     {years.length > 0 ? (
-                        <div className="space-y-8 mt-4">
-                            {years.map((year, yearIdx) => (
-                                <div key={year} className="relative">
-                                        <div className="flex items-center gap-4 mb-4">
-                                            <h2 className="font-heading text-xl font-bold text-foreground">
+                        <div className="space-y-8">
+                            {years.map((year) => {
+                                const isCollapsed = Boolean(collapsedYears[year]);
+                                return (
+                                    <div key={year}>
+                                        <button
+                                            type="button"
+                                            aria-expanded={!isCollapsed}
+                                            onClick={() => toggleYear(year)}
+                                            className="border-border hover:border-primary/40 flex w-full cursor-pointer items-center gap-3 border-b pb-3 text-left transition-colors"
+                                        >
+                                            <span className="bg-gold inline-block h-2 w-2 rotate-45" />
+                                            <h2 className="font-heading text-foreground text-xl font-bold">
                                                 Tahun {year}
                                             </h2>
-                                            <div className="h-[1px] flex-1 bg-border"></div>
-                                            <span className="text-xs font-semibold text-muted-foreground bg-secondary px-3 py-1 rounded-sm">
+                                            <span className="bg-secondary text-secondary-foreground rounded-full px-3 py-0.5 text-xs font-semibold">
                                                 {recordings[year].length} audio
                                             </span>
-                                        </div>
+                                            <ChevronDown
+                                                className={`text-muted-foreground ml-auto size-5 transition-transform duration-150 ${
+                                                    isCollapsed ? '-rotate-90' : ''
+                                                }`}
+                                            />
+                                        </button>
 
-                                        <div className="grid gap-3">
-                                            {recordings[year].map((rec, idx) => {
-                                                const playing = isCurrentlyPlaying(rec);
-                                                return (
-                                                    <div
-                                                        key={rec.id}
-                                                        className={`group flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-lg transition-colors duration-150 border ${playing
-                                                            ? 'bg-primary/5 border-primary/30'
-                                                            : 'bg-card border-border hover:shadow-sm'
+                                        {!isCollapsed && (
+                                            <div className="mt-4 space-y-2.5">
+                                                {recordings[year].map((rec) => {
+                                                    const playing = isCurrentlyPlaying(rec);
+                                                    const parsed = parseRecordingTitle(rec.title);
+
+                                                    return (
+                                                        <div
+                                                            key={rec.id}
+                                                            className={`group flex flex-col gap-3 rounded-2xl border p-4 transition-all duration-150 sm:flex-row sm:items-center ${
+                                                                playing
+                                                                    ? 'border-gold bg-card ring-gold/25 ring-1'
+                                                                    : 'border-border bg-card hover:border-primary/45 hover:shadow-sm'
                                                             }`}
-                                                    >
-                                                        {/* Avatar / Play Button */}
-                                                        <div className="flex items-center gap-4 w-full sm:w-auto flex-1 min-w-0">
-                                                            <button
-                                                                onClick={() => handlePlay(rec)}
-                                                                className={`h-12 w-12 flex-shrink-0 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer ${playing
-                                                                    ? 'bg-primary text-primary-foreground animate-pulse ring-4 ring-primary/20'
-                                                                    : 'bg-secondary text-primary hover:bg-primary hover:text-primary-foreground'
+                                                        >
+                                                            <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                                                                <button
+                                                                    type="button"
+                                                                    aria-label={
+                                                                        playing
+                                                                            ? `Sedang memutar ${parsed.headline}`
+                                                                            : `Putar ${parsed.headline}`
+                                                                    }
+                                                                    onClick={() => handlePlay(rec)}
+                                                                    className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                                                                        playing
+                                                                            ? 'bg-gold text-gold-foreground'
+                                                                            : 'bg-brand-deep text-brand-deep-foreground hover:bg-primary'
                                                                     }`}
-                                                            >
-                                                                {playing ? (
-                                                                    <Pause size={18} fill="currentColor" />
-                                                                ) : (
-                                                                    <Play size={18} fill="currentColor" className="ml-1" />
-                                                                )}
-                                                            </button>
-
-                                                            {/* Info */}
-                                                            <div className="flex-1 min-w-0 cursor-pointer" onClick={() => handlePlay(rec)}>
-                                                                <h4
-                                                                    className={`text-base font-bold line-clamp-1 transition-colors ${playing
-                                                                        ? 'text-primary'
-                                                                        : 'text-foreground group-hover:text-primary'
-                                                                        }`}
-                                                                    title={rec.title}
                                                                 >
-                                                                    {rec.title}
-                                                                </h4>
-                                                                <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
-                                                                    <span>{rec.created_at_formatted}</span>
-                                                                    {rec.file_size ? (
-                                                                        <>
-                                                                            <span className="w-1 h-1 rounded-full bg-border"></span>
-                                                                            <span>{formatFileSize(rec.file_size)}</span>
-                                                                        </>
-                                                                    ) : null}
-                                                                </p>
+                                                                    {playing ? (
+                                                                        <Pause className="size-4 fill-current" />
+                                                                    ) : (
+                                                                        <Play className="ml-0.5 size-4 fill-current" />
+                                                                    )}
+                                                                </button>
+
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handlePlay(rec)}
+                                                                    className="min-w-0 flex-1 cursor-pointer text-left"
+                                                                >
+                                                                    <h3
+                                                                        className={`font-heading line-clamp-2 text-sm font-bold transition-colors sm:text-base ${
+                                                                            playing
+                                                                                ? 'text-gold-strong'
+                                                                                : 'text-foreground group-hover:text-primary'
+                                                                        }`}
+                                                                    >
+                                                                        {parsed.headline}
+                                                                    </h3>
+                                                                    {parsed.speaker && (
+                                                                        <p className="text-primary mt-0.5 truncate text-xs font-medium">
+                                                                            {parsed.speaker}
+                                                                        </p>
+                                                                    )}
+                                                                    <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                                                                        <span>
+                                                                            {rec.created_at_formatted}
+                                                                        </span>
+                                                                        {rec.file_size ? (
+                                                                            <>
+                                                                                <span>•</span>
+                                                                                <span>
+                                                                                    {formatFileSize(
+                                                                                        rec.file_size,
+                                                                                    )}
+                                                                                </span>
+                                                                            </>
+                                                                        ) : null}
+                                                                    </p>
+                                                                </button>
+                                                            </div>
+
+                                                            <div className="flex items-center justify-between gap-2.5 pl-14 sm:justify-end sm:pl-0">
+                                                                {rec.channel && (
+                                                                    <span className="bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-[11px] font-semibold">
+                                                                        {rec.channel.name}
+                                                                    </span>
+                                                                )}
+                                                                <a
+                                                                    href={`/storage/${rec.file_path}?v=${rec.updated_at ? new Date(rec.updated_at).getTime() : Date.now()}`}
+                                                                    download={`${rec.title}.mp3`}
+                                                                    aria-label={`Unduh ${parsed.headline}`}
+                                                                    className="border-border bg-background text-muted-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors"
+                                                                >
+                                                                    <Download className="size-4" />
+                                                                </a>
                                                             </div>
                                                         </div>
-
-                                                        {/* Actions & Badge */}
-                                                        <div className="flex items-center justify-between sm:justify-end gap-3 pl-16 sm:pl-0">
-                                                            {rec.channel && (
-                                                                <span className="text-xs font-medium bg-secondary text-secondary-foreground px-3 py-1 rounded-sm border border-border">
-                                                                    {rec.channel.name}
-                                                                </span>
-                                                            )}
-                                                            <a
-                                                                href={`/storage/${rec.file_path}?v=${rec.updated_at ? new Date(rec.updated_at).getTime() : new Date().getTime()}`}
-                                                                download={`${rec.title}.mp3`}
-                                                                className="h-10 w-10 flex items-center justify-center rounded-full bg-secondary text-muted-foreground hover:bg-primary hover:text-primary-foreground transition-colors duration-150 cursor-pointer"
-                                                                title="Download Audio"
-                                                            >
-                                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></svg>
-                                                            </a>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                </div>
-                            ))}
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     ) : (
-                        <div className="text-center py-20 bg-card rounded-lg border border-dashed border-border">
-                            <Mic className="w-16 h-16 text-muted-foreground/50 mx-auto mb-4" />
-                            <h3 className="font-heading text-lg font-bold text-foreground mb-2">Belum ada rekaman</h3>
-                            <p className="text-sm text-muted-foreground">
-                                {searchQuery ? 'Tidak ditemukan audio dengan kata kunci tersebut. Coba gunakan kata kunci lain.' : 'Koleksi audio kajian akan muncul di sini setelah ada rekaman yang diunggah.'}
+                        <div className="border-border bg-card rounded-2xl border border-dashed py-16 text-center">
+                            <span className="bg-secondary text-gold-strong mx-auto flex size-14 items-center justify-center rounded-full">
+                                <Mic className="size-6" />
+                            </span>
+                            <h3 className="font-heading text-foreground mt-4 text-lg font-bold">
+                                Belum ada rekaman
+                            </h3>
+                            <p className="text-muted-foreground mx-auto mt-1.5 max-w-sm text-sm">
+                                {searchQuery
+                                    ? 'Tidak ditemukan audio dengan kata kunci tersebut. Coba kata kunci lain.'
+                                    : 'Koleksi audio kajian akan muncul di sini setelah rekaman diunggah.'}
                             </p>
                             {searchQuery && (
                                 <button
+                                    type="button"
                                     onClick={() => setSearchQuery('')}
-                                    className="mt-6 px-6 py-2 bg-primary text-primary-foreground rounded-md font-medium transition cursor-pointer"
+                                    className="bg-primary text-primary-foreground hover:bg-primary/90 mt-5 cursor-pointer rounded-full px-5 py-2 text-sm font-semibold transition-colors"
                                 >
                                     Reset Pencarian
                                 </button>
                             )}
                         </div>
                     )}
-                </div>
-            </Container>
-
-            {/* Sticky Player injected here */}
-            <div className="fixed bottom-0 left-0 w-full z-50">
-                <RadioPlay />
-            </div>
+                </Container>
+            </section>
         </>
     );
 };
@@ -264,4 +310,3 @@ const Index = ({ recordings, search }: IndexProps) => {
 export default Index;
 
 Index.layout = (page: React.ReactNode) => <BlogLayout children={page} breadcrumbs={breadcrumbs} />;
-

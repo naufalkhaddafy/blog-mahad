@@ -1,7 +1,7 @@
 import Badge from '@/components/blog/Badge';
 import { CardList } from '@/components/blog/CardList';
+import { GoldDivider, SectionHeading } from '@/components/blog/GoldDivider';
 import SocialMediaShare from '@/components/blog/SocialMediaShare';
-
 import { Container } from '@/components/Container';
 import useBookmark from '@/hooks/useBookmark';
 import useScroll from '@/hooks/useScroll';
@@ -9,14 +9,14 @@ import BlogLayout from '@/layouts/BlogLayout';
 import { getLimitTextContent } from '@/lib/utils';
 import { PostProps } from '@/pages/Posts/Partials/Type';
 import { BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowRight,
     BookmarkCheck,
     BookmarkPlus,
+    CalendarDays,
     ChartLine,
-    CircleSmall,
     CircleUserRound,
     Share2,
 } from 'lucide-react';
@@ -31,8 +31,11 @@ interface ShowProps {
 
 export default function Show({ post, previousPost, nextPost, relevantPosts }: ShowProps) {
     const { bookmarks, addBookmark, removeBoomark } = useBookmark();
-
-    const shareUrl = window.location.href;
+    const { props } = usePage<{ meta?: { url?: string }; ziggy?: { location?: string } }>();
+    const shareUrl =
+        props.meta?.url ||
+        props.ziggy?.location ||
+        (typeof window !== 'undefined' ? window.location.href : '');
     const articleRef = useRef<HTMLElement | null>(null);
     const { completion, progress } = useScroll(articleRef);
     const isBookmarked = bookmarks.some((item) => item.slug === post.slug);
@@ -40,203 +43,203 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
     return (
         <>
             <Head title={post.title}>
-                <meta
-                    name="description"
-                    content={`${getLimitTextContent(post.description, 200)}`}
-                />
+                <meta head-key="description" name="description" content={getLimitTextContent(post.description, 200)} />
                 <meta name="author" content="Kajian Islam Sangatta" />
-                <meta property="og:title" content={`${post.title} - kajianislamsangatta.com`} />
-                <meta
-                    property="og:description"
-                    content={`${getLimitTextContent(post.description, 200)}`}
-                />
-                <meta property="og:type" content="article" />
-                <meta property="og:url" content={shareUrl} />
-                <meta property="og:site_name" content="kajianislamsangatta.com" />
-                <meta property="og:image" content={post.imageSrc} />
-                <meta property="og:image:width" content="800" />
-                <meta property="og:image:height" content="451" />
-                <meta property="og:image:type" content="image/jpeg" />
-                <meta property="og:image:type" content="image/png" />
-                <meta name="twitter:card" content="summary_large_image" />
-                <meta name="twitter:title" content={`${post.title} - kajianislamsangatta.com`} />
-                <meta
-                    name="twitter:description"
-                    content={`${getLimitTextContent(post.description, 200)}`}
-                />
-                <meta name="twitter:image" content={post.imageSrc} />
-                <link rel="canonical" href={shareUrl} />
+                <meta head-key="og:title" property="og:title" content={`${post.title} - kajianislamsangatta.com`} />
+                <meta head-key="og:description" property="og:description" content={getLimitTextContent(post.description, 200)} />
+                <meta head-key="og:type" property="og:type" content="article" />
+                <meta head-key="og:url" property="og:url" content={shareUrl} />
+                <meta head-key="og:image" property="og:image" content={post.imageSrc} />
+                <meta head-key="twitter:card" name="twitter:card" content="summary_large_image" />
+                <meta head-key="twitter:title" name="twitter:title" content={`${post.title} - kajianislamsangatta.com`} />
+                <meta head-key="twitter:description" name="twitter:description" content={getLimitTextContent(post.description, 200)} />
+                <meta head-key="twitter:image" name="twitter:image" content={post.imageSrc} />
+                {shareUrl && <link head-key="canonical" rel="canonical" href={shareUrl} />}
             </Head>
+
+            {/* Reading progress */}
             <div
-                className={`${progress ? 'fixed' : 'hidden'} top-0 z-30 m-0 w-full bg-border transition-all duration-150`}
+                className={`${progress ? 'fixed' : 'hidden'} top-0 left-0 z-50 h-1 w-full bg-transparent`}
+                aria-hidden="true"
             >
                 <div
                     style={{ width: `${completion}%` }}
-                    className="h-1 rounded-sm bg-primary transition-all duration-150 lg:h-1.5"
+                    className="bg-gold h-full transition-all duration-150"
                 />
             </div>
-            <Container className="max-w-5xl py-5">
-                <article ref={articleRef} className="h-auto">
-                    <header className="py-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Badge>{post.category?.name || 'No Category'}</Badge>
-                            {post.tags.map((dataTags, index) => (
-                                <Badge key={index + 1}>{dataTags.label}</Badge>
+
+            <article ref={articleRef} className="py-8 lg:py-14">
+                <Container className="max-w-3xl">
+                    <header className="text-center">
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                            <Link
+                                href={route('blog.list', {
+                                    category: post.category?.slug || '',
+                                })}
+                            >
+                                <Badge variant="gold">{post.category?.name || 'Artikel'}</Badge>
+                            </Link>
+                            {post.tags?.map((tag, index) => (
+                                <Badge key={index}>{tag.label}</Badge>
                             ))}
                         </div>
-                        <h1 className="font-heading py-8 text-2xl font-bold lg:text-5xl">
-                            {' '}
+
+                        <h1 className="font-heading text-foreground mt-4 text-2xl leading-tight font-bold tracking-tight sm:text-4xl lg:text-[42px]">
                             {post.title}
                         </h1>
-                        <div className="mb-5 flex items-center justify-between gap-2 border-y border-border px-3 py-3 font-medium lg:px-1">
-                            <div className="flex items-center gap-2 font-medium">
-                                <div className="flex items-center gap-1">
-                                    <CircleUserRound size={15} />
-                                    <p className="text-sm">{post.user?.name}</p>
-                                </div>
-                                <div className="flex items-center gap-1 text-xs text-muted-foreground lg:text-sm">
-                                    <span>
-                                        <CircleSmall size={8} />
-                                    </span>
-                                    {post.created_at}
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <div className="flex items-center gap-1 text-sm">
-                                    <ChartLine className="size-4 lg:size-5" />
-                                    <p className="text-sm">{post.views}</p>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                    {isBookmarked ? (
-                                        <BookmarkCheck
-                                            className="size-6 cursor-pointer text-primary lg:size-7"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                removeBoomark(post.slug);
-                                            }}
-                                        />
-                                    ) : (
-                                        <BookmarkPlus
-                                            className="size-6 cursor-pointer text-primary lg:size-7"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                addBookmark({
-                                                    slug: post.slug,
-                                                    title: post.title,
-                                                    image: post.imageSrc,
-                                                });
-                                            }}
-                                        />
-                                    )}
-                                </div>
-                            </div>
+
+                        <GoldDivider className="mx-auto my-6 max-w-44" />
+
+                        <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm">
+                            {post.user?.name && (
+                                <span className="text-foreground inline-flex items-center gap-1.5 font-medium">
+                                    <CircleUserRound className="text-primary size-4" />
+                                    {post.user.name}
+                                </span>
+                            )}
+                            <span className="inline-flex items-center gap-1.5">
+                                <CalendarDays className="size-4" />
+                                {post.created_at}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <ChartLine className="size-4" />
+                                {post.views} dibaca
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    isBookmarked
+                                        ? removeBoomark(post.slug)
+                                        : addBookmark({
+                                              slug: post.slug,
+                                              title: post.title,
+                                              image: post.imageSrc,
+                                          })
+                                }
+                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                                    isBookmarked
+                                        ? 'border-primary bg-primary text-primary-foreground'
+                                        : 'border-border bg-card text-foreground hover:border-primary hover:text-primary'
+                                }`}
+                            >
+                                {isBookmarked ? (
+                                    <>
+                                        <BookmarkCheck className="size-3.5" />
+                                        Tersimpan
+                                    </>
+                                ) : (
+                                    <>
+                                        <BookmarkPlus className="size-3.5" />
+                                        Simpan
+                                    </>
+                                )}
+                            </button>
                         </div>
                     </header>
+                </Container>
 
-                    <figure className="w-full">
-                        <img
-                            src={post.imageSrc}
-                            alt={post.title}
-                            className={`aspect-auto w-full rounded-lg object-cover`}
-                            loading="lazy"
-                        />
-                    </figure>
-                    <section className="py-5">
+                {post.imageSrc && (
+                    <Container className="mt-8 max-w-4xl">
+                        <figure className="border-border bg-card overflow-hidden rounded-2xl border p-1.5 sm:p-2">
+                            <img
+                                src={post.imageSrc}
+                                alt={post.title}
+                                className="h-auto w-full rounded-xl object-cover"
+                            />
+                        </figure>
+                    </Container>
+                )}
+
+                <Container className="mt-8 max-w-3xl lg:mt-10">
+                    <div className="mx-auto max-w-[65ch]">
                         <div
                             dangerouslySetInnerHTML={{ __html: post.description }}
-                            className="overflow-hidden"
+                            className="article-prose overflow-hidden"
                         />
-                    </section>
-                    <footer className="py-5">
-                        <div className="flex items-center gap-2 border-y border-border py-3 font-medium lg:gap-5">
-                            <div className="flex items-center gap-2">
-                                <Share2 className="size-4 lg:size-5" />
-                                <p className="text-sm lg:text-lg">Share</p>
+
+                        <div className="border-border mt-10 flex flex-wrap items-center justify-between gap-4 border-y py-5">
+                            <div className="text-foreground flex items-center gap-2 text-sm font-semibold">
+                                <Share2 className="text-gold-strong size-4" />
+                                <span>Sebarkan faedah ini</span>
                             </div>
                             <SocialMediaShare post={post} />
                         </div>
-                    </footer>
-                </article>
 
-                <section className="my-5 grid grid-cols-2 gap-5 rounded-lg border-1 p-2">
-                    {previousPost ? (
-                        <Link
-                            href={route('blog.show', {
-                                post: previousPost.slug,
-                            })}
-                            className="col-span-2 lg:col-span-1"
-                        >
-                            <div className="col-span-2 flex h-full items-center justify-start gap-2 rounded-lg p-2 transition-colors duration-150 hover:border hover:border-primary/50 lg:col-span-1">
-                                <span>
-                                    <ArrowLeft />
-                                </span>
-                                <h2 className="text-md">{previousPost?.title}</h2>
-                            </div>
-                        </Link>
-                    ) : (
-                        ''
-                    )}
-                    {nextPost ? (
-                        <Link
-                            href={route('blog.show', {
-                                post: nextPost?.slug,
-                            })}
-                            className="col-span-2 lg:col-span-1"
-                        >
-                            <div className="col-span-2 flex h-full items-center justify-end gap-2 rounded-lg p-2 transition-colors duration-150 hover:border hover:border-primary/50 lg:col-span-1">
-                                <h2 className="text-md">{nextPost?.title}</h2>
-                                <span>
-                                    <ArrowRight />
-                                </span>
-                            </div>
-                        </Link>
-                    ) : (
-                        ''
-                    )}
-                </section>
-                {/* Artikel Terkait */}
-                <section className="py-10">
-                    <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-                        Terkait
-                    </p>
-                    <h2 className="font-heading mt-1 text-xl font-bold text-foreground lg:text-2xl">
-                        Artikel Terkait
-                    </h2>
-                    <div className="grid gap-5 py-10">
-                        {relevantPosts.length > 0
-                            ? relevantPosts.map((relevantPost, index) => (
-                                  <Link
-                                      key={index + 1}
-                                      href={route('blog.show', {
-                                          post: relevantPost.slug,
-                                      })}
-                                  >
-                                      <CardList dataPost={relevantPost} />
-                                  </Link>
-                              ))
-                            : ''}
+                        {(previousPost || nextPost) && (
+                            <nav
+                                aria-label="Navigasi artikel"
+                                className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2"
+                            >
+                                {previousPost ? (
+                                    <Link
+                                        href={route('blog.show', { post: previousPost.slug })}
+                                        className="group border-border bg-card hover:border-primary/50 flex flex-col rounded-2xl border p-4 transition-colors"
+                                    >
+                                        <span className="text-gold-strong inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase">
+                                            <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
+                                            Sebelumnya
+                                        </span>
+                                        <p className="font-heading text-foreground group-hover:text-primary mt-1.5 line-clamp-2 text-sm font-bold transition-colors">
+                                            {previousPost.title}
+                                        </p>
+                                    </Link>
+                                ) : (
+                                    <div />
+                                )}
+
+                                {nextPost && (
+                                    <Link
+                                        href={route('blog.show', { post: nextPost.slug })}
+                                        className="group border-border bg-card hover:border-primary/50 flex flex-col items-end rounded-2xl border p-4 text-right transition-colors"
+                                    >
+                                        <span className="text-gold-strong inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase">
+                                            Berikutnya
+                                            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                                        </span>
+                                        <p className="font-heading text-foreground group-hover:text-primary mt-1.5 line-clamp-2 text-sm font-bold transition-colors">
+                                            {nextPost.title}
+                                        </p>
+                                    </Link>
+                                )}
+                            </nav>
+                        )}
                     </div>
+                </Container>
+            </article>
+
+            {relevantPosts.length > 0 && (
+                <section className="border-border bg-secondary/45 border-t py-12 lg:py-16">
+                    <Container className="max-w-4xl">
+                        <SectionHeading
+                            kicker="Bacaan Terkait"
+                            title="Artikel Lainnya"
+                            subtitle="Perluas pembahasan dengan tulisan-tulisan terkait."
+                        />
+                        <div className="mt-7 grid gap-4">
+                            {relevantPosts.map((relevantPost) => (
+                                <Link
+                                    key={relevantPost.slug}
+                                    href={route('blog.show', { post: relevantPost.slug })}
+                                >
+                                    <CardList dataPost={relevantPost} />
+                                </Link>
+                            ))}
+                        </div>
+                    </Container>
                 </section>
-            </Container>
+            )}
         </>
     );
 }
 
-Show.layout = (page: React.ReactNode) => {
+Show.layout = (page: any) => {
+    const category = page.props?.post?.category;
     const breadcrumbs: BreadcrumbItem[] = [
-        {
-            title: 'Beranda',
-            href: '/',
-        },
-        {
-            title: 'Belajar Islam',
-            href: route('blog.list', { category: page.props?.post?.category?.slug || '' }),
-        },
-        {
-            title: `${page.props?.post?.category?.name || 'No Category'}`,
-            href: '/posts',
-        },
+        { title: 'Beranda', href: '/' },
+        { title: 'Belajar Islam', href: '/belajar-islam' },
+        ...(category
+            ? [{ title: category.name, href: `/belajar-islam?category=${category.slug}` }]
+            : []),
     ];
     return <BlogLayout breadcrumbs={breadcrumbs} children={page} />;
 };

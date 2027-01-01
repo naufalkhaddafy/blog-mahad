@@ -104,13 +104,14 @@ class ProcessChannelStatsJob implements ShouldQueue, ShouldBeUnique
             }
         }
 
-        // Cek perubahan title
+        // Cek perubahan title, listeners, atau status
         $oldTitle = $old['songtitle'] ?? null;
         $oldListeners = $old['currentlisteners'] ?? null;
         $newTitle = $new['songtitle'] ?? null;
         $newListeners = $new['uniquelisteners'] ?? null;
         $titleChanged = ($oldTitle !== $newTitle);
         $listenersChanged = ($oldListeners !== $newListeners);
+        $statusChanged = ($channel->status?->value !== $newStatus);
 
         // Update hanya jika status berubah
         // Update hanya jika status berubah
@@ -164,10 +165,14 @@ class ProcessChannelStatsJob implements ShouldQueue, ShouldBeUnique
         // set new data to Redis
         Redis::set($key, json_encode($dataSource));
 
-        //Log Changes
-        if ($titleChanged || $listenersChanged) {
-            // event(new RadioUpdate(ChannelResource::make($dataSource)->resolve()));
-            Log::info("Perubahan data pada channel: {$channel->name} - Title: {$newTitle}, Listeners: {$newListeners}");
+        // Broadcast & log changes
+        if ($titleChanged || $listenersChanged || $statusChanged) {
+            try {
+                event(new RadioUpdate(ChannelResource::make($dataSource)->resolve()));
+            } catch (\Throwable $e) {
+                Log::error("Gagal broadcast RadioUpdate untuk {$channel->name}: " . $e->getMessage());
+            }
+            Log::info("Perubahan data pada channel: {$channel->name} - Status: {$newStatus}, Title: {$newTitle}, Listeners: {$newListeners}");
         } else {
             Log::info("Tidak ada perubahan data pada channel: {$channel->name}");
         }

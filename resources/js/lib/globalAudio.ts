@@ -1,8 +1,22 @@
 import { channelParams } from '@/hooks/useRadio';
 
+const createSsrAudioStub = (): HTMLAudioElement =>
+    ({
+        paused: true,
+        currentTime: 0,
+        duration: 0,
+        playbackRate: 1,
+        src: '',
+        play: () => Promise.resolve(),
+        pause: () => {},
+        load: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+    }) as unknown as HTMLAudioElement;
+
 /**
  * Global audio singleton that persists across Inertia page navigations.
- * This lives outside React's lifecycle so it won't be destroyed on remount.
+ * Safe in SSR where window / Audio do not exist.
  */
 class GlobalAudioManager {
     private static instance: GlobalAudioManager;
@@ -21,7 +35,10 @@ class GlobalAudioManager {
 
     get audio(): HTMLAudioElement {
         if (!this._audio) {
-            this._audio = new Audio();
+            this._audio =
+                typeof window !== 'undefined' && typeof Audio !== 'undefined'
+                    ? new Audio()
+                    : createSsrAudioStub();
         }
         return this._audio;
     }

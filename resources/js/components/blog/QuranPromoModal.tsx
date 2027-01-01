@@ -1,7 +1,8 @@
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Link } from '@inertiajs/react';
-import { ArrowRight, Bell, BookOpen, MessageCircle, ShieldCheck, SmartphoneNfc, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Bell, BookOpen, ShieldCheck, SmartphoneNfc, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { GoldDivider } from './GoldDivider';
 
 // SETTING PROMO AKTIF
 // Pilih salah satu: 'quran', 'whatsapp', atau 'none' untuk menonaktifkan
@@ -12,10 +13,10 @@ export const QuranPromoModal = () => {
 
     useEffect(() => {
         if (ACTIVE_PROMO === 'none') return;
-        
+
         const dismissed = sessionStorage.getItem(`${ACTIVE_PROMO}-promo-dismissed`);
         if (!dismissed) {
-            const timer = setTimeout(() => setOpen(true), 2000);
+            const timer = setTimeout(() => setOpen(true), 2200);
             return () => clearTimeout(timer);
         }
     }, []);
@@ -37,151 +38,117 @@ export const QuranPromoModal = () => {
                 else setOpen(v);
             }}
         >
-            <DialogContent className="overflow-hidden border-0 bg-transparent p-0 shadow-none sm:max-w-lg [&>button]:hidden">
+            <DialogContent className="border-gold/50 bg-brand-deep text-brand-deep-foreground kis-arch-pattern max-h-[85dvh] overflow-y-auto p-6 shadow-xl sm:max-w-md sm:p-8 [&>button]:hidden">
                 <DialogTitle className="sr-only">
                     {ACTIVE_PROMO === 'quran' ? 'Al-Quran Digital' : 'Channel WhatsApp'}
                 </DialogTitle>
-                
-                {ACTIVE_PROMO === 'quran' && (
-                    <div className="relative overflow-hidden rounded-lg bg-primary p-6 shadow-sm sm:p-8">
-                        {/* Close button */}
-                        <button
-                            onClick={dismiss}
-                            className="absolute top-3 right-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-colors hover:bg-white/30"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
 
-                        {/* Decorative pattern */}
-                        <div className="absolute inset-0 opacity-10">
-                            <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-white/20" />
-                            <div className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-white/15" />
-                            <div className="absolute top-1/2 right-1/4 h-32 w-32 rounded-full bg-white/10" />
+                <button
+                    type="button"
+                    aria-label="Tutup pemberitahuan"
+                    onClick={dismiss}
+                    className="border-brand-deep-foreground/20 text-brand-deep-foreground hover:border-gold hover:text-gold absolute top-4 right-4 z-20 inline-flex size-8 cursor-pointer items-center justify-center rounded-full border transition-colors"
+                >
+                    <X className="size-4" />
+                </button>
+
+                {ACTIVE_PROMO === 'quran' && (
+                    <div className="flex flex-col items-center text-center">
+                        <div className="border-gold/60 bg-gold/15 text-gold flex size-16 items-center justify-center rounded-xl border">
+                            <BookOpen className="size-8" />
                         </div>
 
-                        <div className="relative z-10 flex flex-col items-center gap-5 text-center">
-                            {/* Icon */}
-                            <div className="relative">
-                                <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white/20 shadow-lg backdrop-blur-sm">
-                                    <BookOpen className="h-10 w-10 text-white" />
-                                </div>
-                                <Sparkles className="absolute -top-2 -right-2 h-6 w-6 animate-pulse text-primary-foreground/80" />
-                            </div>
+                        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                            <span className="bg-gold text-gold-foreground rounded-sm px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase">
+                                Baru
+                            </span>
+                            <span className="border-brand-deep-foreground/25 inline-flex items-center gap-1 rounded-sm border px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase">
+                                <ShieldCheck className="text-gold size-3" />
+                                Tanpa Iklan
+                            </span>
+                        </div>
 
-                            {/* Badges */}
-                            <div className="flex flex-wrap items-center justify-center gap-2">
-                                <span className="inline-flex items-center gap-1 rounded-sm bg-white px-3 py-1 text-xs font-bold text-primary">
-                                    <Sparkles className="h-3 w-3" /> BARU
-                                </span>
-                                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
-                                    <ShieldCheck className="h-3 w-3" /> TANPA IKLAN
-                                </span>
-                            </div>
+                        <h2 className="font-heading mt-4 text-2xl font-bold">Al-Quran Digital</h2>
+                        <GoldDivider tone="brand" className="my-4 w-36" />
 
-                            {/* Title */}
-                            <h2 className="text-2xl font-extrabold text-white sm:text-3xl">Al-Quran Digital</h2>
+                        <p className="text-brand-deep-foreground/85 text-sm leading-relaxed">
+                            Baca dan dengarkan Al-Quran langsung dari HP — gratis, tanpa iklan, dan
+                            dapat dipasang di layar utama perangkat antum.
+                        </p>
 
-                            {/* Description */}
-                            <p className="text-sm text-primary-foreground/90 sm:text-base">
-                                Baca dan dengarkan Al-Quran langsung dari HP — <strong className="text-white">gratis, tanpa iklan</strong>, dan
-                                bisa di-install sebagai aplikasi di layar utama HP antum!
-                            </p>
+                        <div className="text-brand-deep-foreground/75 mt-4 flex flex-wrap items-center justify-center gap-3 text-xs">
+                            <span className="inline-flex items-center gap-1">
+                                <SmartphoneNfc className="text-gold size-3.5" /> Install PWA
+                            </span>
+                            <span>•</span>
+                            <span>Terjemahan Lengkap</span>
+                            <span>•</span>
+                            <span>Murottal</span>
+                        </div>
 
-                            {/* Features */}
-                            <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-primary-foreground/80">
-                                <span className="flex items-center gap-1">
-                                    <SmartphoneNfc className="h-4 w-4" /> Install di HP
-                                </span>
-                                <span className="h-1 w-1 rounded-full bg-primary-foreground/60" />
-                                <span>Terjemahan Lengkap</span>
-                                <span className="h-1 w-1 rounded-full bg-primary-foreground/60" />
-                                <span>Audio Murottal</span>
-                            </div>
-
-                            {/* CTA Buttons */}
-                            <div className="flex w-full flex-col gap-3 pt-2">
-                                <Link
-                                    href="/al-quran"
-                                    onClick={() => sessionStorage.setItem('quran-promo-dismissed', 'true')}
-                                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-6 py-3.5 text-sm font-bold text-primary transition-colors duration-150 hover:bg-white/90 sm:text-base"
-                                >
-                                    Buka Sekarang
-                                    <ArrowRight className="h-5 w-5" />
-                                </Link>
-                                <button onClick={dismiss} className="text-sm text-primary-foreground/80 transition-colors duration-150 hover:text-primary-foreground">
-                                    Nanti Saja
-                                </button>
-                            </div>
+                        <div className="mt-6 flex w-full flex-col gap-2.5">
+                            <Link
+                                href="/al-quran"
+                                onClick={dismiss}
+                                className="bg-gold text-gold-foreground hover:bg-gold/90 inline-flex w-full items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-bold transition-colors"
+                            >
+                                Buka Al-Quran Digital
+                                <ArrowRight className="size-4" />
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={dismiss}
+                                className="text-brand-deep-foreground/75 hover:text-brand-deep-foreground cursor-pointer py-2 text-xs font-medium transition-colors"
+                            >
+                                Nanti Saja
+                            </button>
                         </div>
                     </div>
                 )}
 
                 {ACTIVE_PROMO === 'whatsapp' && (
-                    <div className="relative overflow-hidden rounded-lg bg-primary p-6 shadow-sm sm:p-8">
-                        {/* Close button */}
-                        <button
-                            onClick={dismiss}
-                            className="absolute top-3 right-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-colors hover:bg-white/30"
-                        >
-                            <X className="h-4 w-4" />
-                        </button>
-
-                        {/* Decorative pattern */}
-                        <div className="absolute inset-0 opacity-10">
-                            <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-white/20" />
-                            <div className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-white/15" />
-                            <div className="absolute top-1/2 right-1/4 h-32 w-32 rounded-full bg-white/10" />
+                    <div className="flex flex-col items-center text-center">
+                        <div className="border-gold/60 flex size-20 items-center justify-center rounded-xl border bg-white p-1.5">
+                            <img
+                                src="/assets/logo-kis-new.png"
+                                className="h-full w-full object-contain"
+                                alt="Logo Kajian Islam Sangatta"
+                            />
                         </div>
 
-                        <div className="relative z-10 flex flex-col items-center gap-5 text-center">
-                            {/* Icon */}
-                            <div className="relative">
-                                <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-white shadow-lg backdrop-blur-sm p-2">
-                                    <img src="/assets/logo-kis-new.png" className="h-full w-full object-contain" alt="KIS Logo" />
-                                </div>
-                                <Bell className="absolute -top-2 -right-2 h-6 w-6 animate-bounce text-primary-foreground/80" />
-                            </div>
+                        <span className="bg-gold text-gold-foreground mt-5 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase">
+                            <Bell className="size-3" />
+                            Info Kajian Terbaru
+                        </span>
 
-                            {/* Badges */}
-                            <div className="flex flex-wrap items-center justify-center gap-2">
-                                <span className="inline-flex items-center gap-1 rounded-sm bg-white px-3 py-1 text-xs font-bold text-primary">
-                                    <Bell className="h-3 w-3" /> INFO TERBARU
-                                </span>
-                            </div>
+                        <h2 className="font-heading mt-4 text-2xl font-bold">
+                            Gabung Channel WhatsApp
+                        </h2>
+                        <GoldDivider tone="brand" className="my-4 w-36" />
 
-                            {/* Title */}
-                            <h2 className="text-2xl font-extrabold text-white sm:text-3xl">Gabung Channel WhatsApp</h2>
+                        <p className="text-brand-deep-foreground/85 text-sm leading-relaxed">
+                            Dapatkan pemberitahuan jadwal kajian, dauroh, dan siaran langsung radio
+                            langsung di WhatsApp antum. Gratis dan bebas spam.
+                        </p>
 
-                            {/* Description */}
-                            <p className="text-sm text-primary-foreground/90 sm:text-base">
-                                Dapatkan notifikasi info kajian langsung di WhatsApp antum. <strong className="text-white">Gratis & bebas spam!</strong>
-                            </p>
-
-                            {/* Features */}
-                            <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-primary-foreground/80">
-                                <span className="flex items-center gap-1">
-                                    <Bell className="h-4 w-4" /> Notifikasi Update
-                                </span>
-                                <span className="h-1 w-1 rounded-full bg-primary-foreground/60" />
-                                <span>Kajian Siaran Langsung</span>
-                            </div>
-
-                            {/* CTA Buttons */}
-                            <div className="flex w-full flex-col gap-3 pt-2">
-                                <a
-                                    href="https://whatsapp.com/channel/0029Vb6el0O6WaKuf6lIDo32" 
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    onClick={() => sessionStorage.setItem('whatsapp-promo-dismissed', 'true')}
-                                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-6 py-3.5 text-sm font-bold text-primary transition-colors duration-150 hover:bg-white/90 sm:text-base"
-                                >
-                                    Gabung Sekarang
-                                    <ArrowRight className="h-5 w-5" />
-                                </a>
-                                <button onClick={dismiss} className="text-sm text-primary-foreground/80 transition-colors duration-150 hover:text-primary-foreground">
-                                    Nanti Saja
-                                </button>
-                            </div>
+                        <div className="mt-6 flex w-full flex-col gap-2.5">
+                            <a
+                                href="https://whatsapp.com/channel/0029Vb6el0O6WaKuf6lIDo32"
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={dismiss}
+                                className="bg-gold text-gold-foreground hover:bg-gold/90 inline-flex w-full items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-bold transition-colors"
+                            >
+                                Gabung Sekarang
+                                <ArrowRight className="size-4" />
+                            </a>
+                            <button
+                                type="button"
+                                onClick={dismiss}
+                                className="text-brand-deep-foreground/75 hover:text-brand-deep-foreground cursor-pointer py-2 text-xs font-medium transition-colors"
+                            >
+                                Nanti Saja
+                            </button>
                         </div>
                     </div>
                 )}
@@ -189,4 +156,3 @@ export const QuranPromoModal = () => {
         </Dialog>
     );
 };
-

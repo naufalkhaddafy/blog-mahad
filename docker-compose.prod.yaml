@@ -1,5 +1,5 @@
 x-app-default: &app-default
-    image: ghcr.io/naufalkhaddafy/blog-mahad:latest
+    image: ghcr.io/naufalkhaddafy/blog-mahad:${IMAGE_TAG:-latest}
     restart: always
     # We explicitly map variables to ensure they are passed from host .env
     environment:
@@ -23,15 +23,18 @@ x-app-default: &app-default
         QUEUE_CONNECTION: ${QUEUE_CONNECTION}
         SESSION_DRIVER: ${SESSION_DRIVER}
 
+        BROADCAST_CONNECTION: ${BROADCAST_CONNECTION:-reverb}
         REVERB_APP_ID: ${REVERB_APP_ID}
         REVERB_APP_KEY: ${REVERB_APP_KEY}
         REVERB_APP_SECRET: ${REVERB_APP_SECRET}
-        REVERB_HOST: "0.0.0.0"
+        REVERB_HOST: "reverb"
         REVERB_PORT: 8080
-        REVERB_SCHEME: ${REVERB_SCHEME}
+        REVERB_SCHEME: "http"
         N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL}
 
         OCTANE_SERVER: frankenphp
+        INERTIA_SSR_ENABLED: "true"
+        INERTIA_SSR_URL: "http://ssr:13714"
     networks:
         - public_network
         - database_network_mahad
@@ -47,9 +50,21 @@ services:
             - ./bootstrap/cache:/app/bootstrap/cache
             - /mnt/hdd500/blog-mahad-recordings:/app/storage/app/public/recordings
         depends_on:
+            - ssr
             - reverb
             - mahad_mariadb
             - mahad_redis
+
+    ssr:
+        <<: *app-default
+        container_name: blog-mahad-ssr
+        command: [ "ssr" ]
+        healthcheck:
+            test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:13714/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 15s
 
     reverb:
         <<: *app-default

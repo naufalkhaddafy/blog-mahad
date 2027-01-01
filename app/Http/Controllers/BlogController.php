@@ -90,6 +90,13 @@ class BlogController extends Controller
             "banner" => BannerResource::collection(Banner::query()->where('status', true)->orderBy('order')->get()),
             'liveChannels' => $liveChannels,
             'recordings' => $recordings,
+            'meta' => (object) [
+                'title' => 'Kajian Islam Sangatta - kajianislamsangatta.com',
+                'description' => "Kajian Islam Sangatta, Media belajar Islam untuk memperdalam pemahaman tentang Al-Qur'an dan As-Sunnah sesuai dengan pemahaman Salaf - kajianislamsangatta.com",
+                'url' => url()->current(),
+                'image' => asset('assets/logo-kis-share-new.png'),
+                'type' => 'website',
+            ],
         ]);
     }
 
@@ -143,9 +150,13 @@ class BlogController extends Controller
             'meta' => (object)[
                 'title' => $post->title,
                 'description' => limitText($post->description, 160),
-                'image' => url(Storage::url($post->image)),
+                'image' => $post->image ? url(Storage::url($post->image)) : asset('assets/logo-kis-share-new.png'),
                 'url' => url()->current(),
                 'type' => 'article',
+                'published_at' => $post->created_at?->toIso8601String(),
+                'updated_at' => $post->updated_at?->toIso8601String(),
+                'author' => $post->user?->name ?? 'Kajian Islam Sangatta',
+                'category' => $post->category?->name,
             ],
 
         ]);
@@ -197,13 +208,22 @@ class BlogController extends Controller
                 'title' => $meta->title . ' - Kajian Islam Sangatta',
                 'description' => $meta->description,
                 'url' => url()->current(),
+                'type' => 'website',
             ],
         ]);
     }
 
     public function quran()
     {
-        return Inertia('Blogs/Quran/Index');
+        return Inertia('Blogs/Quran/Index', [
+            'meta' => (object) [
+                'title' => 'Al-Quran Digital - Kajian Islam Sangatta',
+                'description' => "Baca Al-Quran Digital terlengkap dengan terjemahan dan audio murottal tanpa iklan di Kajian Islam Sangatta.",
+                'url' => url()->current(),
+                'image' => asset('assets/logo-kis-share-new.png'),
+                'type' => 'website',
+            ],
+        ]);
     }
 
     public function search(Request $request)

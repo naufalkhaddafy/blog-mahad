@@ -1,6 +1,14 @@
 FROM dunglas/frankenphp:php8.3-alpine AS builder
 
-# 1. Build Assets (Node.js)
+# 1. Build Backend (Composer)
+FROM composer:2 AS backend
+WORKDIR /app
+COPY composer.json composer.lock ./
+COPY app/helper_fn.php app/helper_fn.php
+# Install deps without dev and optimize autoloader, and NO SCRIPTS (because code isn't copied yet)
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs --no-scripts
+
+# 2. Build Assets (Node.js + SSR Bundle)
 FROM node:20-alpine AS frontend
 WORKDIR /app
 # Build Args for Vite (Must be passed during docker build)
@@ -17,28 +25,24 @@ ENV VITE_REVERB_APP_KEY=$VITE_REVERB_APP_KEY \
 
 COPY package*.json vite.config.js ./
 RUN npm ci
+COPY --from=backend /app/vendor/tightenco/ziggy ./vendor/tightenco/ziggy
 COPY resources/ resources/
 # Copy public if exists or needed, but usually public is output destination or static files
-COPY public/ public/ 
-RUN npm run build
-
-# 2. Build Backend (Composer)
-FROM composer:2 AS backend
-WORKDIR /app
-COPY composer.json composer.lock ./
-COPY app/helper_fn.php app/helper_fn.php
-# Install deps without dev and optimize autoloader, and NO SCRIPTS (because code isn't copied yet)
-RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --ignore-platform-reqs --no-scripts
+COPY public/ public/
+RUN npm run build:ssr
 
 # 3. Final Production Image
 FROM dunglas/frankenphp:php8.3-alpine
+
+ARG APP_VERSION=dev
 
 # Environment variables for Production
 ENV COMPOSER_MEMORY_LIMIT=-1 \
     SERVER_NAME=:80 \
     SERVER_ROOT=/app/public \
     APP_ENV=production \
-    APP_DEBUG=false
+    APP_DEBUG=false \
+    APP_VERSION=$APP_VERSION
 
 # Install System Dependencies (Minimal)
 # pcntl is required for Octane/Reverb
@@ -73,8 +77,9 @@ WORKDIR /app
 # Copy Backend Dependencies
 COPY --from=backend /app/vendor/ /app/vendor/
 
-# Copy Frontend Assets (Vite Build)
+# Copy Frontend Assets (Vite Build + SSR Bundle)
 COPY --from=frontend /app/public/build/ /app/public/build/
+COPY --from=frontend /app/bootstrap/ssr/ /app/bootstrap/ssr/
 
 # Copy Application Code
 COPY . .
@@ -90,10 +95,5 @@ COPY docker/production/Caddyfile /app/docker/production/Caddyfile
 RUN chown -R www-data:www-data /app \
     && chmod -R 775 /app/storage /app/bootstrap/cache
 
-# Switch to non-root user for security (Optional but best practice if possible, usually 1000)
-# FrankenPHP runs as root by default to bind port 80/443, but we can drop privileges in config if needed.
-# For now, we stay default but ensure storage is writable.
-
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["octane"]
-

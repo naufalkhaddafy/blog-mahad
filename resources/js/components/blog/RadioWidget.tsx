@@ -1,13 +1,11 @@
-import { Card, CardContent } from '@/components/ui/card';
 import useRadio from '@/hooks/useRadio';
-import { Play, ChevronRight, Mic } from 'lucide-react';
 // @ts-ignore
 import { Link } from '@inertiajs/react';
+import { ChevronRight, Headphones, Mic, Play, Radio } from 'lucide-react';
 import React from 'react';
-import { Autoplay, Pagination } from 'swiper/modules';
+import { Autoplay } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
-import 'swiper/css/pagination';
 
 interface RadioWidgetProps {
     liveChannels: any[];
@@ -17,8 +15,8 @@ interface RadioWidgetProps {
 export const RadioWidget: React.FC<RadioWidgetProps> = ({ liveChannels, recordings }) => {
     const { setChannelPlay, setPlaylist } = useRadio();
 
-    const buildRecordingPlaylist = () => {
-        return recordings.map((rec: any) => ({
+    const buildRecordingPlaylist = () =>
+        recordings.map((rec: any) => ({
             id: rec.id,
             name: rec.title,
             file_path: rec.file_path,
@@ -28,10 +26,13 @@ export const RadioWidget: React.FC<RadioWidgetProps> = ({ liveChannels, recordin
             stats: {
                 name: rec.title,
                 listeners: 0,
-                description: new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(rec.created_at || new Date())),
+                description: new Intl.DateTimeFormat('id-ID', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                }).format(new Date(rec.created_at || new Date())),
             },
         }));
-    };
 
     const handlePlayLive = (liveChannel: any) => {
         setChannelPlay({
@@ -46,7 +47,7 @@ export const RadioWidget: React.FC<RadioWidgetProps> = ({ liveChannels, recordin
                 name: liveChannel.servertitle || '',
                 listeners: liveChannel.currentlisteners || 0,
                 description: liveChannel.songtitle || liveChannel.description,
-            }
+            },
         });
     };
 
@@ -56,63 +57,127 @@ export const RadioWidget: React.FC<RadioWidgetProps> = ({ liveChannels, recordin
         setPlaylist(playlist, index >= 0 ? index : 0);
     };
 
-    const hasContent = recordings.length > 0;
+    const hasLive = liveChannels && liveChannels.length > 0;
+    const hasRecordings = recordings && recordings.length > 0;
 
-    if (!hasContent) return null;
+    if (!hasLive && !hasRecordings) return null;
 
     return (
-        <div className="w-full overflow-hidden rounded-lg shadow-sm border border-border hover:shadow-sm transition-colors duration-150 group">
-            <div className="flex flex-row items-stretch h-14 sm:h-16">
-                {/* Left Label */}
-                <div className="bg-primary text-primary-foreground flex flex-col items-center justify-center px-1 sm:px-5 flex-shrink-0 w-20 sm:w-32 relative overflow-hidden">
-                    <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
-                    <div className="mb-0.5 sm:mb-1 w-5 h-5 sm:w-6 sm:h-6 bg-white rounded-md flex items-center justify-center p-1 z-10 shadow-sm">
-                        <img src="/assets/logo-kis-new.png" alt="KIS" className="w-full h-full object-contain animate-pulse" />
-                    </div>
-                    <span className="font-bold text-[7.5px] sm:text-[10px] leading-[1.1] text-center tracking-wider uppercase z-10 mt-0.5">Audio Kajian<br />Terbaru</span>
-                </div>
-
-                {/* Ticker Content */}
-                <div className="flex-1 min-w-0 relative bg-white dark:bg-gray-900">
-                    <Swiper
-                        direction="vertical"
-                        slidesPerView={1}
-                        spaceBetween={0}
-                        loop={true}
-                        autoplay={{ delay: 3500, disableOnInteraction: false }}
-                        modules={[Autoplay]}
-                        className="h-full w-full"
-                    >
-                        {recordings.map((rec, idx) => (
-                            <SwiperSlide key={`rec-${idx}`}>
-                                <div className="flex items-center h-full w-full gap-2 sm:gap-3 px-3 sm:px-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer transition-colors" onClick={() => handlePlayRecording(rec)}>
-                                    <div className="flex-1 min-w-0 flex flex-col justify-center">
-                                        <h4 className="font-heading font-bold text-[11px] sm:text-sm text-foreground truncate group-hover:text-primary transition-colors" title={rec.title}>
-                                            {rec.title}
-                                        </h4>
-                                        <p className="text-[9px] sm:text-[10px] text-primary mt-0.5 truncate flex items-center gap-1.5">
-                                            <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2 flex-shrink-0">
-                                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-foreground opacity-75"></span>
-                                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-primary-foreground"></span>
-                                            </span>
-                                            {new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(rec.created_at || new Date()))}
-                                        </p>
-                                    </div>
-                                    <button className="h-6 w-6 sm:h-8 sm:w-8 rounded-full bg-secondary text-primary flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors flex-shrink-0 shadow-sm border border-border">
-                                        <Play size={10} fill="currentColor" className="ml-0.5" />
-                                    </button>
+        <div className="space-y-3">
+            {/* Live Channel Strip (only when live) */}
+            {hasLive && (
+                <div className="grid gap-3 md:grid-cols-2">
+                    {liveChannels.slice(0, 2).map((ch) => (
+                        <div
+                            key={ch.id}
+                            className="border-gold/50 bg-brand-deep text-brand-deep-foreground flex items-center gap-3 rounded-lg border px-4 py-3 shadow-sm"
+                        >
+                            <button
+                                type="button"
+                                aria-label={`Putar siaran langsung ${ch.name}`}
+                                onClick={() => handlePlayLive(ch)}
+                                className="bg-gold text-gold-foreground hover:bg-gold/90 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors"
+                            >
+                                <Play className="ml-0.5 size-4 fill-current" />
+                            </button>
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                    <span className="bg-gold text-gold-foreground inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[9px] leading-none font-bold uppercase">
+                                        <Radio className="size-2.5" />
+                                        Live
+                                    </span>
+                                    <span className="text-brand-deep-foreground/75 truncate text-xs font-medium">
+                                        {ch.name}
+                                    </span>
+                                    {typeof ch.currentlisteners === 'number' && (
+                                        <span className="text-brand-deep-foreground/60 ml-auto hidden items-center gap-1 text-[11px] sm:inline-flex">
+                                            <Headphones className="size-3" />
+                                            {ch.currentlisteners}
+                                        </span>
+                                    )}
                                 </div>
-                            </SwiperSlide>
-                        ))}
-                    </Swiper>
+                                <p className="font-heading mt-1 truncate text-sm font-semibold">
+                                    {ch.songtitle || ch.description || 'Siaran Kajian Islam Ilmiah'}
+                                </p>
+                            </div>
+                        </div>
+                    ))}
                 </div>
+            )}
 
-                {/* Right Arrow */}
-                <Link href="/audio" className="flex items-center justify-center gap-1 px-3 sm:px-4 bg-secondary hover:bg-secondary/80 text-muted-foreground hover:text-primary transition-colors border-l border-border flex-shrink-0 group" title="Lihat Semua Audio">
-                    <span className="hidden sm:block text-[10px] sm:text-xs font-bold uppercase tracking-wider">Lihat Semua</span>
-                    <ChevronRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
-                </Link>
-            </div>
+            {/* Audio Kajian Ticker */}
+            {hasRecordings && (
+                <div className="border-border bg-card flex h-16 w-full items-stretch overflow-hidden rounded-lg border">
+                    {/* Label */}
+                    <div className="bg-brand-deep text-brand-deep-foreground flex w-24 shrink-0 flex-col items-center justify-center gap-1 px-2 text-center sm:w-36 sm:flex-row sm:gap-2.5 sm:px-4">
+                        <span className="bg-gold/20 text-gold flex size-7 shrink-0 items-center justify-center rounded-md">
+                            <Mic className="size-3.5" />
+                        </span>
+                        <span className="text-[10px] leading-tight font-bold tracking-wider uppercase sm:text-left sm:text-[11px]">
+                            Audio
+                            <span className="block sm:inline"> Terbaru</span>
+                        </span>
+                    </div>
+
+                    {/* Vertical Ticker */}
+                    <div className="relative min-w-0 flex-1">
+                        <Swiper
+                            direction="vertical"
+                            slidesPerView={1}
+                            spaceBetween={0}
+                            loop={recordings.length > 1}
+                            autoplay={
+                                recordings.length > 1
+                                    ? { delay: 3800, disableOnInteraction: false }
+                                    : false
+                            }
+                            modules={[Autoplay]}
+                            className="h-full w-full"
+                        >
+                            {recordings.map((rec, idx) => (
+                                <SwiperSlide key={`rec-${rec.id ?? idx}`}>
+                                    <button
+                                        type="button"
+                                        onClick={() => handlePlayRecording(rec)}
+                                        className="group hover:bg-secondary/60 flex h-full w-full cursor-pointer items-center gap-3 px-3 text-left transition-colors duration-150 sm:px-4"
+                                    >
+                                        <div className="min-w-0 flex-1">
+                                            <p
+                                                className="font-heading text-foreground group-hover:text-primary truncate text-xs font-semibold sm:text-sm"
+                                                title={rec.title}
+                                            >
+                                                {rec.title}
+                                            </p>
+                                            <p className="text-muted-foreground mt-0.5 truncate text-[11px]">
+                                                {new Intl.DateTimeFormat('id-ID', {
+                                                    day: 'numeric',
+                                                    month: 'short',
+                                                    year: 'numeric',
+                                                }).format(new Date(rec.created_at || new Date()))}
+                                                {rec.channel?.name && (
+                                                    <span> · {rec.channel.name}</span>
+                                                )}
+                                            </p>
+                                        </div>
+                                        <span className="bg-secondary text-primary group-hover:bg-primary group-hover:text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-150 sm:size-9">
+                                            <Play className="ml-0.5 size-3.5 fill-current" />
+                                        </span>
+                                    </button>
+                                </SwiperSlide>
+                            ))}
+                        </Swiper>
+                    </div>
+
+                    {/* All Audio Link */}
+                    <Link
+                        href="/audio"
+                        className="border-border bg-secondary/60 text-foreground hover:bg-secondary hover:text-primary flex shrink-0 items-center gap-1 border-l px-3 text-xs font-semibold transition-colors sm:px-4"
+                    >
+                        <span className="hidden sm:inline">Semua</span>
+                        <ChevronRight className="size-4" />
+                    </Link>
+                </div>
+            )}
         </div>
     );
 };

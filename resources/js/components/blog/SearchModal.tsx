@@ -25,10 +25,9 @@ export const SearchModal = ({
     const inputRef = useRef<HTMLInputElement>(null);
     const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
 
-    // Focus input when modal opens
     useEffect(() => {
         if (open) {
-            setTimeout(() => inputRef.current?.focus(), 100);
+            setTimeout(() => inputRef.current?.focus(), 80);
         } else {
             setQuery('');
             setResults([]);
@@ -44,7 +43,7 @@ export const SearchModal = ({
         setIsLoading(true);
         axios
             .get('/api/search', { params: { q } })
-            .then((res: any) => setResults(res.data))
+            .then((res: { data: SearchResult[] }) => setResults(res.data))
             .catch(() => setResults([]))
             .finally(() => setIsLoading(false));
     }, []);
@@ -52,7 +51,7 @@ export const SearchModal = ({
     const handleChange = (value: string) => {
         setQuery(value);
         if (debounceRef.current) clearTimeout(debounceRef.current);
-        debounceRef.current = setTimeout(() => fetchResults(value), 300);
+        debounceRef.current = setTimeout(() => fetchResults(value), 280);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -65,73 +64,96 @@ export const SearchModal = ({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="top-[15%] translate-y-0 gap-0 overflow-hidden p-0 sm:top-[50%] sm:translate-y-[-50%] sm:max-w-lg [&>button]:hidden">
-                <DialogTitle className="sr-only">Pencarian</DialogTitle>
+            <DialogContent className="border-border bg-card top-[12%] translate-y-0 gap-0 overflow-hidden p-0 sm:top-[50%] sm:max-w-xl sm:-translate-y-1/2 [&>button]:hidden">
+                <DialogTitle className="sr-only">Pencarian Kajian Islam Sangatta</DialogTitle>
 
-                {/* Search Input */}
-                <form onSubmit={handleSubmit} className="flex items-center border-b px-4">
-                    <Search className="text-muted-foreground h-5 w-5 shrink-0" />
+                <form onSubmit={handleSubmit} className="border-border flex items-center gap-2 border-b px-4">
+                    <Search className="text-primary size-5 shrink-0" />
                     <input
                         ref={inputRef}
                         value={query}
                         onChange={(e) => handleChange(e.target.value)}
-                        placeholder="Cari kajian, artikel, audio..."
-                        className="flex-1 border-0 bg-transparent px-3 py-4 text-sm outline-none placeholder:text-muted-foreground"
+                        placeholder="Cari kajian, artikel, tanya jawab..."
+                        className="text-foreground placeholder:text-muted-foreground flex-1 border-0 bg-transparent py-4 text-sm outline-none focus-visible:outline-none sm:text-base"
                     />
-                    {query && (
+                    {query ? (
                         <button
                             type="button"
+                            aria-label="Hapus kata kunci"
                             onClick={() => {
                                 setQuery('');
                                 setResults([]);
                                 inputRef.current?.focus();
                             }}
-                            className="text-muted-foreground hover:text-foreground"
+                            className="text-muted-foreground hover:bg-secondary hover:text-foreground inline-flex size-7 cursor-pointer items-center justify-center rounded-md"
                         >
-                            <X className="h-4 w-4" />
+                            <X className="size-4" />
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            aria-label="Tutup pencarian"
+                            onClick={() => onOpenChange(false)}
+                            className="text-muted-foreground hover:bg-secondary border-border rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase"
+                        >
+                            Esc
                         </button>
                     )}
                 </form>
 
-                {/* Results */}
-                <div className="max-h-[60vh] overflow-y-auto">
+                <div className="custom-scrollbar max-h-[60dvh] overflow-y-auto">
                     {isLoading && (
-                        <div className="flex items-center justify-center py-8">
-                            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                        <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+                            <Loader2 className="text-primary size-4 animate-spin" />
+                            <span>Mencari...</span>
                         </div>
                     )}
 
                     {!isLoading && query.length >= 2 && results.length === 0 && (
-                        <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                            Tidak ditemukan hasil untuk "<span className="font-medium">{query}</span>"
+                        <div className="px-4 py-8 text-center">
+                            <p className="text-foreground text-sm font-medium">
+                                Tidak ada hasil untuk &ldquo;{query}&rdquo;
+                            </p>
+                            <p className="text-muted-foreground mt-1 text-xs">
+                                Coba gunakan kata kunci yang lebih singkat atau tekan Enter untuk
+                                pencarian lengkap.
+                            </p>
                         </div>
                     )}
 
                     {!isLoading && results.length > 0 && (
                         <div className="py-2">
-                            <p className="px-4 pb-2 text-xs font-medium text-muted-foreground uppercase">Hasil Pencarian</p>
+                            <p className="text-gold-strong px-4 pb-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase">
+                                Hasil Pencarian
+                            </p>
                             {results.map((item) => (
                                 <Link
                                     key={item.slug}
                                     href={`/${item.slug}`}
                                     onClick={() => onOpenChange(false)}
-                                    className="hover:bg-accent flex items-center gap-3 px-4 py-2.5 transition-colors"
+                                    className="hover:bg-secondary flex items-center gap-3 px-4 py-2.5 transition-colors duration-150"
                                 >
                                     {item.imageSrc ? (
                                         <img
                                             src={item.imageSrc}
                                             alt={item.title}
-                                            className="h-10 w-14 shrink-0 rounded-md object-cover"
+                                            className="h-11 w-16 shrink-0 rounded-md object-cover"
                                         />
                                     ) : (
-                                        <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-md bg-secondary">
-                                            <Search className="h-4 w-4 text-primary" />
+                                        <div className="bg-secondary text-primary flex h-11 w-16 shrink-0 items-center justify-center rounded-md">
+                                            <Search className="size-4" />
                                         </div>
                                     )}
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-medium">{item.title}</p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {item.category && <span>{item.category} · </span>}
+                                        <p className="font-heading text-foreground truncate text-sm font-semibold">
+                                            {item.title}
+                                        </p>
+                                        <p className="text-muted-foreground mt-0.5 text-xs">
+                                            {item.category && (
+                                                <span className="text-gold-strong font-medium">
+                                                    {item.category} ·{' '}
+                                                </span>
+                                            )}
                                             {item.created_at}
                                         </p>
                                     </div>
@@ -140,47 +162,49 @@ export const SearchModal = ({
                         </div>
                     )}
 
-                    {/* Quick Links */}
-                    <div className="border-t px-4 py-3">
-                        <p className="pb-2 text-xs font-medium text-muted-foreground uppercase">Akses Cepat</p>
-                        <div className="grid grid-cols-2 gap-2">
+                    {/* Quick Access */}
+                    <div className="border-border bg-secondary/40 border-t px-4 py-3.5">
+                        <p className="text-muted-foreground mb-2.5 text-[11px] font-semibold tracking-[0.18em] uppercase">
+                            Akses Cepat
+                        </p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                             <Link
                                 href="/radio-online"
                                 onClick={() => onOpenChange(false)}
-                                className="flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-secondary hover:border-primary/30"
+                                className="border-border bg-card hover:border-gold flex items-center gap-2.5 rounded-md border px-3 py-2.5 transition-colors duration-150"
                             >
-                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-100 dark:bg-red-900/30">
-                                    <Radio className="h-4 w-4 text-red-600" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Radio</p>
-                                    <p className="text-[10px] text-muted-foreground">Streaming</p>
+                                <span className="bg-brand-deep text-gold flex size-8 shrink-0 items-center justify-center rounded-md">
+                                    <Radio className="size-4" />
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-foreground text-sm font-semibold">Radio</p>
+                                    <p className="text-muted-foreground text-[11px]">Live stream</p>
                                 </div>
                             </Link>
                             <Link
                                 href="/audio"
                                 onClick={() => onOpenChange(false)}
-                                className="flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-secondary hover:border-primary/30"
+                                className="border-border bg-card hover:border-gold flex items-center gap-2.5 rounded-md border px-3 py-2.5 transition-colors duration-150"
                             >
-                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/30">
-                                    <Mic className="h-4 w-4 text-primary" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Audio</p>
-                                    <p className="text-[10px] text-muted-foreground">Rekaman Kajian</p>
+                                <span className="bg-brand-deep text-gold flex size-8 shrink-0 items-center justify-center rounded-md">
+                                    <Mic className="size-4" />
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-foreground text-sm font-semibold">Audio</p>
+                                    <p className="text-muted-foreground text-[11px]">Rekaman</p>
                                 </div>
                             </Link>
                             <Link
                                 href="/al-quran"
                                 onClick={() => onOpenChange(false)}
-                                className="col-span-2 flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-secondary hover:border-primary/30"
+                                className="border-border bg-card hover:border-gold flex items-center gap-2.5 rounded-md border px-3 py-2.5 transition-colors duration-150"
                             >
-                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary">
-                                    <BookOpen className="h-4 w-4 text-primary" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold">Al-Quran</p>
-                                    <p className="text-[10px] text-muted-foreground">Tanpa Iklan</p>
+                                <span className="bg-brand-deep text-gold flex size-8 shrink-0 items-center justify-center rounded-md">
+                                    <BookOpen className="size-4" />
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-foreground text-sm font-semibold">Al-Quran</p>
+                                    <p className="text-muted-foreground text-[11px]">Digital</p>
                                 </div>
                             </Link>
                         </div>

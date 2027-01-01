@@ -15,6 +15,8 @@ return [
 
     'name' => env('APP_NAME', 'Kajian Islam Sangatta'),
 
+    'version' => env('APP_VERSION', 'dev'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

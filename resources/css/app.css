@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+@import 'swiper/css';
+@import 'swiper/css/effect-fade';
+@import 'swiper/css/pagination';
 
 @plugin 'tailwindcss-animate';
 
@@ -9,16 +12,24 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
         'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
-    --font-heading: 'Literata', Georgia, 'Times New Roman', serif;
+    --font-heading:
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+    --font-arabic:
+        'Amiri', 'Traditional Arabic', serif;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
 
     --color-gold: var(--accent-gold);
+    --color-gold-strong: var(--accent-gold-strong);
+    --color-gold-foreground: var(--accent-gold-foreground);
+    --color-brand-deep: var(--brand-deep);
+    --color-brand-deep-foreground: var(--brand-deep-foreground);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -62,148 +73,361 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
-
-    --animate-shake: shake 4s ease-in-out infinite;
-}
-
-@keyframes shake {
-    0% {
-        transform: rotate(0deg);
-    }
-    2% {
-        transform: rotate(-2deg);
-    }
-    4% {
-        transform: rotate(2deg);
-    }
-    6% {
-        transform: rotate(-2deg);
-    }
-    8% {
-        transform: rotate(2deg);
-    }
-    10% {
-        transform: rotate(0deg);
-    }
-    100% {
-        transform: rotate(0deg);
-    }
-}
-
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-    *,
-    ::after,
-    ::before,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
-    }
 }
 
 :root {
-    --background: oklch(0.973 0.012 90);
-    --foreground: oklch(0.23 0.02 90);
-    --card: oklch(0.99 0.008 95);
-    --card-foreground: oklch(0.23 0.02 90);
-    --popover: oklch(0.99 0.008 95);
-    --popover-foreground: oklch(0.23 0.02 90);
-    --primary: var(--color-green-700);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.945 0.014 90);
-    --secondary-foreground: oklch(0.25 0.02 90);
-    --muted: oklch(0.945 0.014 90);
-    --muted-foreground: oklch(0.47 0.02 90);
-    --accent: oklch(0.945 0.014 90);
-    --accent-foreground: oklch(0.25 0.02 90);
-    --accent-gold: oklch(0.55 0.11 65);
+    --background: #f7f9f7;
+    --foreground: #0f1f17;
+    --card: #ffffff;
+    --card-foreground: #0f1f17;
+    --popover: #ffffff;
+    --popover-foreground: #0f1f17;
+    --primary: #094628;
+    --primary-foreground: #f7faf8;
+    --brand-deep: #06331e;
+    --brand-deep-foreground: #f4f7f5;
+    --secondary: #edf2ee;
+    --secondary-foreground: #0f1f17;
+    --muted: #edf2ee;
+    --muted-foreground: #4c5f55;
+    --accent: #edf2ee;
+    --accent-foreground: #0f1f17;
+    --accent-gold: #c08f34;
+    --accent-gold-strong: #94691a;
+    --accent-gold-foreground: #071d12;
     --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.9 0.02 90);
-    --input: oklch(0.9 0.02 90);
-    --ring: oklch(0.87 0 0);
+    --destructive-foreground: #f7faf8;
+    --border: #dce5df;
+    --input: #dce5df;
+    --ring: #094628;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.5rem;
-    --sidebar: oklch(0.985 0.006 95);
-    --sidebar-foreground: oklch(0.23 0.02 90);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --radius: 0.625rem;
+    --sidebar: #eff3f0;
+    --sidebar-foreground: #0f1f17;
+    --sidebar-primary: #094628;
+    --sidebar-primary-foreground: #f7faf8;
+    --sidebar-accent: #e2eae4;
+    --sidebar-accent-foreground: #0f1f17;
+    --sidebar-border: #dce5df;
+    --sidebar-ring: #094628;
 }
 
 .dark {
-    --background: oklch(0.16 0.012 160);
-    --foreground: oklch(0.96 0.006 95);
-    --card: oklch(0.2 0.012 160);
-    --card-foreground: oklch(0.96 0.006 95);
-    --popover: oklch(0.2 0.012 160);
-    --popover-foreground: oklch(0.96 0.006 95);
-    --primary: var(--color-green-900);
-    --primary-foreground: var(--color-green-100);
-    --secondary: oklch(0.269 0.012 160);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0.012 160);
-    --muted-foreground: oklch(0.72 0.012 90);
-    --accent: oklch(0.269 0.012 160);
-    --accent-foreground: oklch(0.985 0 0);
-    --accent-gold: oklch(0.72 0.12 70);
+    --background: #07130d;
+    --foreground: #eef3f0;
+    --card: #0d1d15;
+    --card-foreground: #eef3f0;
+    --popover: #0d1d15;
+    --popover-foreground: #eef3f0;
+    --primary: #5ab584;
+    --primary-foreground: #05120c;
+    --brand-deep: #06331e;
+    --brand-deep-foreground: #f4f7f5;
+    --secondary: #13261c;
+    --secondary-foreground: #eef3f0;
+    --muted: #13261c;
+    --muted-foreground: #9bb0a4;
+    --accent: #13261c;
+    --accent-foreground: #eef3f0;
+    --accent-gold: #d7a645;
+    --accent-gold-strong: #e2b65c;
+    --accent-gold-foreground: #07130d;
     --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.28 0.015 160);
-    --input: oklch(0.28 0.015 160);
-    --ring: oklch(0.439 0 0);
+    --destructive-foreground: #eef3f0;
+    --border: #1d3428;
+    --input: #1d3428;
+    --ring: #5ab584;
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
     --chart-4: oklch(0.627 0.265 303.9);
     --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --sidebar: #0a1811;
+    --sidebar-foreground: #eef3f0;
+    --sidebar-primary: #5ab584;
+    --sidebar-primary-foreground: #05120c;
+    --sidebar-accent: #13261c;
+    --sidebar-accent-foreground: #eef3f0;
+    --sidebar-border: #1d3428;
+    --sidebar-ring: #5ab584;
 }
 
 @layer base {
-    * {
-        @apply border-border;
+    html {
+        scroll-behavior: smooth;
+    }
+
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--border);
     }
 
     body {
         @apply bg-background text-foreground;
     }
+
+    :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+}
+
+/* Editorial article typography */
+.article-prose {
+    color: var(--foreground);
+    font-size: 1.0625rem;
+    line-height: 1.85;
+    word-break: break-word;
+}
+
+@media (min-width: 1024px) {
+    .article-prose {
+        font-size: 1.125rem;
+        line-height: 1.88;
+    }
+}
+
+.article-prose > * + * {
+    margin-top: 1.25rem;
+}
+
+.article-prose h1,
+.article-prose h2,
+.article-prose h3,
+.article-prose h4 {
+    font-family: var(--font-heading);
+    color: var(--foreground);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    margin-top: 2.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.article-prose h1 { font-size: 1.875rem; }
+.article-prose h2 { font-size: 1.5rem; }
+.article-prose h3 { font-size: 1.25rem; }
+.article-prose h4 { font-size: 1.125rem; }
+
+.article-prose a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-gold);
+    text-underline-offset: 3px;
+    font-weight: 500;
+}
+
+.article-prose a:hover {
+    opacity: 0.85;
+}
+
+.article-prose strong,
+.article-prose b {
+    font-weight: 700;
+    color: var(--foreground);
+}
+
+.article-prose ul,
+.article-prose ol {
+    padding-left: 1.5rem;
+}
+
+.article-prose ul {
+    list-style-type: disc;
+}
+
+.article-prose ol {
+    list-style-type: decimal;
+}
+
+.article-prose li + li {
+    margin-top: 0.45rem;
+}
+
+.article-prose blockquote {
+    border-left: 3px solid var(--accent-gold);
+    background-color: var(--secondary);
+    padding: 1rem 1.25rem;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    font-family: var(--font-heading);
+    font-style: italic;
+    color: var(--foreground);
+}
+
+.article-prose img {
+    border-radius: var(--radius);
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+}
+
+.article-prose table {
+    width: 100%;
+    border-collapse: collapse;
+    display: block;
+    overflow-x: auto;
+    font-size: 0.9375rem;
+}
+
+.article-prose th,
+.article-prose td {
+    border: 1px solid var(--border);
+    padding: 0.625rem 0.875rem;
+    text-align: left;
+}
+
+.article-prose th {
+    background-color: var(--secondary);
+    font-weight: 600;
+}
+
+.article-prose hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 2rem 0;
+}
+
+.article-prose [dir='rtl'],
+.article-prose .arabic-text {
+    font-family: var(--font-arabic);
+    direction: rtl;
+    text-align: right;
+    font-size: 1.65em;
+    line-height: 2.3;
+    margin-block: 1rem;
+}
+
+.article-prose figcaption {
+    margin-top: 0.5rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+}
+
+/* Smooth CSS ticker for RadioPlay */
+@keyframes kis-ticker {
+    0% {
+        transform: translateX(0%);
+    }
+    15% {
+        transform: translateX(0%);
+    }
+    85% {
+        transform: translateX(calc(-100% + 16rem));
+    }
+    100% {
+        transform: translateX(calc(-100% + 16rem));
+    }
+}
+
+.kis-ticker {
+    display: inline-block;
+    white-space: nowrap;
+    padding-right: 2rem;
+    animation: kis-ticker 14s linear infinite alternate;
+}
+
+.kis-ticker:hover {
+    animation-play-state: paused;
+}
+
+/* Prevent Swiper layout jump before client hydration */
+.kis-banner-swiper:not(.swiper-initialized) .swiper-slide:not(:first-child) {
+    display: none;
+}
+
+.kis-banner-swiper:not(.swiper-initialized) .swiper-slide:first-child {
+    width: 100%;
+    height: 100%;
+}
+
+.kis-poster-swiper:not(.swiper-initialized) .swiper-wrapper {
+    display: flex;
+    gap: 1rem;
+    overflow: hidden;
+}
+
+.kis-poster-swiper:not(.swiper-initialized) .swiper-slide {
+    flex: 0 0 77%;
+}
+
+@media (min-width: 640px) {
+    .kis-poster-swiper:not(.swiper-initialized) .swiper-slide {
+        flex: 0 0 calc((100% - 2.25rem) / 2.3);
+    }
+}
+
+@media (min-width: 1024px) {
+    .kis-poster-swiper:not(.swiper-initialized) .swiper-wrapper {
+        gap: 1.25rem;
+    }
+
+    .kis-poster-swiper:not(.swiper-initialized) .swiper-slide {
+        flex: 0 0 calc((100% - 3.75rem) / 4);
+    }
+}
+
+/* Custom Swiper pagination */
+.kis-banner-swiper .swiper-pagination {
+    bottom: 14px !important;
+}
+
+.kis-banner-swiper .swiper-pagination-bullet {
+    background: rgba(255, 255, 255, 0.55);
+    opacity: 1;
+    transition: width 150ms ease, background-color 150ms ease;
+}
+
+.kis-banner-swiper .swiper-pagination-bullet-active {
+    background: var(--accent-gold);
+    width: 24px;
+    border-radius: 9999px;
+}
+
+/* Subtle Islamic 8-pointed star (Rub el Hizb) geometric lattice in logo gold */
+.kis-arch-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23c08f34' stroke-width='0.85' stroke-opacity='0.14'%3E%3Crect x='24' y='24' width='32' height='32'/%3E%3Crect x='24' y='24' width='32' height='32' transform='rotate(45 40 40)'/%3E%3Ccircle cx='40' cy='40' r='7' stroke-opacity='0.1'/%3E%3Cpath d='M40 0v17.37M40 62.63V80M0 40h17.37M62.63 40H80'/%3E%3Cpath d='M0 0l24 24M80 0L56 24M80 80L56 56M0 80l24-24' stroke-opacity='0.1'/%3E%3Cpath d='M0 10L10 0M70 0l10 10M80 70L70 80M10 80L0 70'/%3E%3Cpath d='M24 24L40 17.37L56 24M56 24L62.63 40L56 56M56 56L40 62.63L24 56M24 56L17.37 40L24 24' stroke-opacity='0.08'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 80px 80px;
+    background-repeat: repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .kis-ticker {
+        animation: none;
+    }
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-    width: 1px;
+    width: 4px;
+    height: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #a0aec0;
-    border-radius: 4px;
+    background-color: var(--border);
+    border-radius: 9999px;
 }
 
 .custom-scrollbar {
     scrollbar-width: thin;
-}
-
-.custom-scrollbar {
-    scrollbar-color: #a0aec0 transparent;
+    scrollbar-color: var(--border) transparent;
 }

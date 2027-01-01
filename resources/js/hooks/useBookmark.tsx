@@ -1,10 +1,11 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 export type BookmarkProps = {
     slug: string;
     title: string;
     image: string;
 };
+
 type BookmarkContextType = {
     bookmarks: BookmarkProps[];
     addBookmark: (newBookmark: BookmarkProps) => void;
@@ -13,36 +14,50 @@ type BookmarkContextType = {
 
 const BookmarkContext = createContext<BookmarkContextType | undefined>(undefined);
 
-export const BookmarkProvider = ({ children }: { children: React.ReactNode }) => {
-    const getStoredBookmarks = (): BookmarkProps[] => {
+const readStoredBookmarks = (): BookmarkProps[] => {
+    if (typeof window === 'undefined') return [];
+    try {
         const saved = localStorage.getItem('bookmarks');
         return saved ? JSON.parse(saved) : [];
-    };
+    } catch {
+        return [];
+    }
+};
 
-    const [bookmarks, setBookmarks] = useState<BookmarkProps[]>(getStoredBookmarks());
+export const BookmarkProvider = ({ children }: { children: React.ReactNode }) => {
+    const [bookmarks, setBookmarks] = useState<BookmarkProps[]>([]);
+    const hydratedRef = useRef(false);
 
     useEffect(() => {
-        localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+        setBookmarks(readStoredBookmarks());
+        hydratedRef.current = true;
+    }, []);
+
+    useEffect(() => {
+        if (!hydratedRef.current || typeof window === 'undefined') return;
+        try {
+            localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+        } catch {
+            // ignore storage quota errors
+        }
     }, [bookmarks]);
 
     const addBookmark = (newBookmark: BookmarkProps) => {
-        const stored = getStoredBookmarks();
-        if (stored.some((b) => b.slug === newBookmark.slug)) return;
-        const updatedBookmarks = [...stored, newBookmark];
-        setBookmarks(updatedBookmarks);
+        setBookmarks((prev) => {
+            if (prev.some((b) => b.slug === newBookmark.slug)) return prev;
+            return [...prev, newBookmark];
+        });
     };
 
     const removeBoomark = (slug: string) => {
         setBookmarks((prev) => prev.filter((bookmark) => bookmark.slug !== slug));
     };
 
-    const value: BookmarkContextType = {
-        bookmarks,
-        addBookmark,
-        removeBoomark,
-    };
-
-    return <BookmarkContext.Provider value={value}>{children}</BookmarkContext.Provider>;
+    return (
+        <BookmarkContext.Provider value={{ bookmarks, addBookmark, removeBoomark }}>
+            {children}
+        </BookmarkContext.Provider>
+    );
 };
 
 const useBookmark = () => {
