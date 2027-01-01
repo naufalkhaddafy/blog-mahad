@@ -100,16 +100,16 @@ export function DataTable<TData, TValue>({
     return (
         <div className="w-full">
             {!hideSearch && (
-                <div className="flex flex-wrap items-center gap-6 py-4">
+                <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
                     <Input
                         placeholder="Filter data..."
                         value={globalFilter}
                         onChange={(event) => table.setGlobalFilter(event.target.value)}
-                        className="max-w-sm"
+                        className="w-full sm:max-w-sm"
                     />
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="ml-auto">
+                            <Button variant="outline" className="w-fit sm:ml-auto">
                                 Columns <ChevronDown />
                             </Button>
                         </DropdownMenuTrigger>
@@ -135,7 +135,7 @@ export function DataTable<TData, TValue>({
                     </DropdownMenu>
                 </div>
             )}
-            <div className="flex justify-center">
+            <div className="w-full overflow-x-auto rounded-lg border">
                 <Table>
                     <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (

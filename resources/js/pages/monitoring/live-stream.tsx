@@ -1,9 +1,12 @@
-import Heading from '@/components/heading';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
-import { AudioLines, Radio, Users } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { AudioLines, ExternalLink, Radio, RefreshCw, Users, WifiOff } from 'lucide-react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -21,106 +24,313 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 interface ChannelStats {
+    id: number;
     channel_name: string;
     channel_url: string;
     channel_image: string | null;
-    streamstatus?: number;
+    channel_status: string;
+    streamstatus?: number | null;
     currentlisteners?: number;
-    peaklisteners?: number;
-    maxlisteners?: number;
-    servergenre?: string;
-    serverurl?: string;
-    servertitle?: string;
-    songtitle?: string;
-    streamhits?: number;
-    streamuptime?: number;
-    bitrate?: number;
+    peaklisteners?: number | null;
+    servertitle?: string | null;
+    songtitle?: string | null;
+    is_offline?: boolean;
+    updated_at?: string | null;
+}
+
+const resolveImageUrl = (image: string | null) => {
+    if (!image) return null;
+    return /^https?:\/\//i.test(image) ? image : `/storage/${image}`;
+};
+
+const getHostLabel = (url: string) => {
+    try {
+        return new URL(url).hostname;
+    } catch {
+        return url;
+    }
+};
+
+function ChannelLogo({
+    src,
+    name,
+    isLive,
+    isOffline,
+}: {
+    src: string | null;
+    name: string;
+    isLive: boolean;
+    isOffline: boolean;
+}) {
+    const [failed, setFailed] = useState(false);
+
+    if (!src || failed) {
+        return (
+            <div
+                className={cn(
+                    'flex size-14 shrink-0 items-center justify-center rounded-xl border sm:size-16',
+                    isLive
+                        ? 'border-red-500/40 bg-red-500/15 text-red-600 dark:text-red-400'
+                        : 'border-border bg-muted text-muted-foreground',
+                )}
+            >
+                <Radio className="size-6 sm:size-7" />
+            </div>
+        );
+    }
+
+    return (
+        <div
+            className={cn(
+                'relative size-14 shrink-0 overflow-hidden rounded-xl border bg-background shadow-sm sm:size-16',
+                isLive ? 'border-red-500/60 ring-2 ring-red-500/20' : 'border-border',
+            )}
+        >
+            <img
+                src={src}
+                alt={name}
+                loading="lazy"
+                onError={() => setFailed(true)}
+                className={cn('h-full w-full object-contain', isOffline && 'opacity-60 grayscale')}
+            />
+        </div>
+    );
 }
 
 export default function LiveStream({ channels }: { channels: ChannelStats[] }) {
+    const [refreshing, setRefreshing] = useState(false);
+
+    const isChannelLive = (channel: ChannelStats) => channel.channel_status === 'live' || channel.streamstatus === 1;
+    const isChannelOffline = (channel: ChannelStats) =>
+        !isChannelLive(channel) && Boolean(channel.is_offline || /offline/i.test(channel.songtitle ?? ''));
+
+    const liveCount = channels.filter(isChannelLive).length;
+    const totalListeners = channels.reduce((sum, ch) => sum + (isChannelOffline(ch) ? 0 : ch.currentlisteners ?? 0), 0);
+
+    const handleRefresh = () => {
+        setRefreshing(true);
+        router.reload({
+            only: ['channels'],
+            onFinish: () => setRefreshing(false),
+        });
+    };
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Live Stream Monitoring" />
 
-            <div className="flex h-full flex-col gap-6 p-4 md:p-6 lg:p-8">
-                <Heading title="Live Stream Radio" description="Pantau status siaran radio langsung dan statistik pendengar secara realtime." />
+            <div className="flex h-full min-w-0 flex-col gap-5 overflow-x-clip px-4 py-5 sm:gap-6 sm:px-6 sm:py-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 space-y-1">
+                        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Live Stream Radio</h1>
+                        <p className="text-sm text-muted-foreground">
+                            Pantau seluruh channel radio yang aktif, status siaran langsung, dan jumlah pendengar.
+                        </p>
+                    </div>
 
-                <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-                    {channels.map((channel, i) => {
-                        const isLive = channel.streamstatus === 1;
-
-                        return (
-                            <Card key={i} className="overflow-hidden shadow-md transition-all hover:shadow-lg">
-                                <CardContent className="p-0">
-                                    <div className="relative h-32 bg-slate-900 overflow-hidden">
-                                        <div className="absolute inset-0 bg-linear-to-t from-slate-900 via-slate-900/40 to-transparent z-10" />
-                                        {channel.channel_image ? (
-                                            <img
-                                                src={`/storage/${channel.channel_image}`}
-                                                alt={channel.channel_name}
-                                                className="h-full w-full object-cover opacity-50"
-                                            />
-                                        ) : (
-                                            <div className="flex h-full w-full items-center justify-center bg-slate-800">
-                                                <Radio className="size-12 text-slate-600" />
-                                            </div>
-                                        )}
-                                        <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between">
-                                            <h3 className="text-lg font-bold text-white truncate pr-2">{channel.channel_name}</h3>
-                                            {isLive ? (
-                                                <div className="flex items-center gap-1.5 rounded-full bg-red-500/20 px-2.5 py-1 text-xs font-medium text-red-500 ring-1 ring-inset ring-red-500/50">
-                                                    <span className="relative flex size-2">
-                                                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75"></span>
-                                                        <span className="relative inline-flex size-2 rounded-full bg-red-500"></span>
-                                                    </span>
-                                                    ON AIR
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center gap-1.5 rounded-full bg-slate-500/20 px-2.5 py-1 text-xs font-medium text-slate-400 ring-1 ring-inset ring-slate-400/50">
-                                                    <div className="size-2 rounded-full bg-slate-400" />
-                                                    OFFLINE
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="p-5 space-y-4">
-                                        <div className="flex items-start gap-3">
-                                            <div className="rounded-lg bg-blue-500/10 p-2 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 shrink-0">
-                                                <AudioLines className="size-4" />
-                                            </div>
-                                            <div className="space-y-1 overflow-hidden">
-                                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Sedang Mengudara</p>
-                                                <p className="font-medium text-sm leading-tight line-clamp-2" title={isLive ? channel.songtitle : 'Tidak ada siaran'}>
-                                                    {isLive && channel.songtitle ? channel.songtitle : 'Tidak ada siaran'}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-4 rounded-xl bg-slate-50 p-4 dark:bg-slate-800/50">
-                                            <div>
-                                                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1">
-                                                    <Users className="size-3.5" /> Pendengar
-                                                </p>
-                                                <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                                                    {isLive ? channel.currentlisteners || 0 : 0}
-                                                </p>
-                                            </div>
-                                            <div className="border-l border-slate-200 dark:border-slate-700 pl-4">
-                                                <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1">
-                                                    <Users className="size-3.5 opacity-60" /> Peak
-                                                </p>
-                                                <p className="text-lg font-semibold text-slate-700 dark:text-slate-300">
-                                                    {isLive ? channel.peaklisteners || 0 : 0}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        );
-                    })}
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs font-medium">
+                            <Radio className="size-3.5 text-primary" />
+                            {channels.length} Aktif
+                        </Badge>
+                        <Badge
+                            variant="outline"
+                            className={cn(
+                                'gap-1.5 px-2.5 py-1 text-xs font-medium',
+                                liveCount > 0 && 'border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400',
+                            )}
+                        >
+                            <span className="relative flex size-2">
+                                {liveCount > 0 && (
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
+                                )}
+                                <span
+                                    className={cn('relative inline-flex size-2 rounded-full', liveCount > 0 ? 'bg-red-500' : 'bg-muted-foreground/50')}
+                                />
+                            </span>
+                            {liveCount} Live
+                        </Badge>
+                        <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs font-medium">
+                            <Users className="size-3.5 text-muted-foreground" />
+                            {totalListeners.toLocaleString('id-ID')} Pendengar
+                        </Badge>
+                        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing} className="gap-1.5">
+                            <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
+                            Refresh
+                        </Button>
+                    </div>
                 </div>
+
+                {channels.length === 0 ? (
+                    <Card className="border-dashed">
+                        <CardContent className="flex flex-col items-center justify-center gap-3 py-14 text-center">
+                            <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                                <Radio className="size-6" />
+                            </div>
+                            <div className="space-y-1">
+                                <p className="font-medium">Belum ada channel radio yang aktif</p>
+                                <p className="text-sm text-muted-foreground">Aktifkan channel di menu Channels untuk mulai memantau status siaran.</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        {channels.map((channel) => {
+                            const isLive = isChannelLive(channel);
+                            const isOffline = isChannelOffline(channel);
+                            const imageUrl = resolveImageUrl(channel.channel_image);
+                            const displayTitle = channel.songtitle || channel.servertitle || (isOffline ? 'Radio sedang offline' : 'Tidak ada judul siaran');
+                            const hasPeak = channel.peaklisteners !== null && channel.peaklisteners !== undefined;
+
+                            return (
+                                <Card
+                                    key={channel.id}
+                                    className={cn(
+                                        'min-w-0 overflow-hidden transition-all',
+                                        isLive
+                                            ? 'border-red-500/70 shadow-md shadow-red-500/10 ring-2 ring-red-500/20 hover:shadow-lg hover:shadow-red-500/15'
+                                            : isOffline
+                                              ? 'border-border/80 opacity-85 shadow-sm'
+                                              : 'border-border bg-card shadow-sm hover:shadow-md',
+                                    )}
+                                >
+                                    {isLive && (
+                                        <div className="h-1 w-full bg-linear-to-r from-red-500 via-rose-500 to-orange-500" aria-hidden="true" />
+                                    )}
+
+                                    <CardContent className="flex h-full min-w-0 flex-col p-0">
+                                        <div
+                                            className={cn(
+                                                'relative flex min-w-0 items-start gap-3.5 border-b p-4 sm:p-5',
+                                                isLive
+                                                    ? 'border-red-500/25 bg-linear-to-br from-red-500/12 via-rose-500/5 to-transparent'
+                                                    : isOffline
+                                                      ? 'border-border/60 bg-muted/40'
+                                                      : 'border-border/60 bg-linear-to-br from-primary/8 via-transparent to-transparent',
+                                            )}
+                                        >
+                                            <ChannelLogo
+                                                src={imageUrl}
+                                                name={channel.channel_name}
+                                                isLive={isLive}
+                                                isOffline={isOffline}
+                                            />
+
+                                            <div className="min-w-0 flex-1 space-y-2">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    {isLive ? (
+                                                        <div className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white shadow-sm">
+                                                            <span className="relative flex size-2">
+                                                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-80" />
+                                                                <span className="relative inline-flex size-2 rounded-full bg-white" />
+                                                            </span>
+                                                            LIVE ON AIR
+                                                        </div>
+                                                    ) : isOffline ? (
+                                                        <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-600 px-2.5 py-0.5 text-[11px] font-medium text-white dark:bg-slate-700">
+                                                            <WifiOff className="size-3" />
+                                                            OFFLINE
+                                                        </div>
+                                                    ) : (
+                                                        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-amber-700 ring-1 ring-inset ring-amber-500/35 dark:text-amber-400">
+                                                            <span className="size-1.5 rounded-full bg-amber-500" />
+                                                            {channel.channel_status === 'record' ? 'REKAMAN' : 'AKTIF'}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className="min-w-0">
+                                                    <h3 className="truncate text-base font-bold leading-tight sm:text-lg" title={channel.channel_name}>
+                                                        {channel.channel_name}
+                                                    </h3>
+                                                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{getHostLabel(channel.channel_url)}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex flex-1 min-w-0 flex-col gap-4 p-4 sm:p-5">
+                                            <div className="flex min-w-0 items-start gap-3">
+                                                <div
+                                                    className={cn(
+                                                        'shrink-0 rounded-lg p-2',
+                                                        isLive
+                                                            ? 'bg-red-500/15 text-red-600 dark:bg-red-500/20 dark:text-red-400'
+                                                            : isOffline
+                                                              ? 'bg-muted text-muted-foreground'
+                                                              : 'bg-primary/10 text-primary',
+                                                    )}
+                                                >
+                                                    {isOffline ? <WifiOff className="size-4" /> : <AudioLines className="size-4" />}
+                                                </div>
+                                                <div className="min-w-0 space-y-1">
+                                                    <p
+                                                        className={cn(
+                                                            'text-[11px] font-semibold uppercase tracking-wider',
+                                                            isLive ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground',
+                                                        )}
+                                                    >
+                                                        {isLive ? 'Siaran Langsung' : isOffline ? 'Status Stream' : 'Sedang Diputar'}
+                                                    </p>
+                                                    <p className="line-clamp-2 break-words text-sm font-medium leading-snug" title={displayTitle}>
+                                                        {displayTitle}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div
+                                                className={cn(
+                                                    'mt-auto rounded-xl border p-3.5',
+                                                    isLive ? 'border-red-500/25 bg-red-500/5' : 'border-border/60 bg-muted/50',
+                                                )}
+                                            >
+                                                <div className={cn('grid gap-3', hasPeak ? 'grid-cols-2' : 'grid-cols-1')}>
+                                                    <div>
+                                                        <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                                                            <Users className="size-3.5" /> Pendengar
+                                                        </p>
+                                                        <p
+                                                            className={cn(
+                                                                'text-2xl font-bold tabular-nums',
+                                                                isLive ? 'text-red-600 dark:text-red-400' : 'text-foreground',
+                                                            )}
+                                                        >
+                                                            {(isOffline ? 0 : channel.currentlisteners ?? 0).toLocaleString('id-ID')}
+                                                        </p>
+                                                    </div>
+                                                    {hasPeak && (
+                                                        <div className="border-l border-border pl-3">
+                                                            <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                                                                <Users className="size-3.5 opacity-60" /> Peak
+                                                            </p>
+                                                            <p className="text-lg font-semibold tabular-nums text-foreground/85">
+                                                                {(isOffline ? 0 : channel.peaklisteners ?? 0).toLocaleString('id-ID')}
+                                                            </p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div className="flex min-w-0 items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                                                <span className="truncate">
+                                                    {isLive ? 'Siaran langsung aktif' : isOffline ? 'Stream tidak terjangkau' : 'Mode rekaman / otomatis'}
+                                                </span>
+                                                <a
+                                                    href={channel.channel_url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground/80 transition-colors hover:text-primary"
+                                                >
+                                                    Buka Stream
+                                                    <ExternalLink className="size-3" />
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </AppLayout>
     );

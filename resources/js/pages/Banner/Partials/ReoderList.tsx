@@ -57,7 +57,7 @@ export default function ReorderList({
                     <div
                         ref={provided.innerRef}
                         {...provided.droppableProps}
-                        className="col-1 grid w-full max-w-screen gap-3 border-1 p-4"
+                        className="col-1 grid w-full min-w-0 max-w-full gap-3 border-1 p-3 sm:p-4"
                     >
                         {data.map((item, index) => (
                             <Draggable key={item.id} draggableId={String(item.id)} index={index}>
@@ -66,7 +66,7 @@ export default function ReorderList({
                                         key={index}
                                         ref={provided.innerRef}
                                         {...provided.draggableProps}
-                                        className="custom-scrollbar w-full max-w-screen overflow-x-scroll p-2 md:p-4"
+                                        className="custom-scrollbar w-full min-w-0 max-w-full overflow-x-auto p-2 md:p-4"
                                     >
                                         <div className="flex items-center gap-1 md:gap-8">
                                             <div className="flex cursor-grab items-center gap-2 p-2">

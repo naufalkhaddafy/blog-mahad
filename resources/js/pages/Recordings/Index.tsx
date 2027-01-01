@@ -33,7 +33,7 @@ import {
 import AppLayout from '@/layouts/app-layout';
 import { BreadcrumbItem } from '@/types';
 // @ts-ignore
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { MoreHorizontal, Disc } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 
@@ -276,13 +276,13 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Rekaman Audio" />
-            <div className="rounded-xl px-4 py-6">
-                <div className="flex items-center justify-between mt-6">
+            <div className="px-4 py-5 sm:px-6 sm:py-6">
+                <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
                     <Heading
                         title="Rekaman Siaran Radio"
                         description="Kelola hasil rekaman otomatis dari siaran live radio."
                     />
-                    <Button onClick={() => { setShowUpload(true); setSelectEdit(null); }}>
+                    <Button size="sm" className="w-fit shrink-0" onClick={() => { setShowUpload(true); setSelectEdit(null); }}>
                         Upload Audio
                     </Button>
                 </div>
@@ -479,15 +479,15 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                         </div>
                     )}
 
-                    <div className="bg-muted/35 mb-4 flex flex-wrap items-center gap-2.5 rounded-lg border p-2.5">
+                    <div className="bg-muted/35 mb-4 grid grid-cols-1 gap-2 rounded-lg border p-2.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
                         <Input
                             placeholder="Cari judul rekaman..."
-                            className="bg-background h-9 w-full sm:max-w-xs"
+                            className="bg-background h-9 w-full sm:col-span-2 lg:w-auto lg:flex-1 lg:min-w-[220px]"
                             value={filterSearch}
                             onChange={(e) => setFilterSearch(e.target.value)}
                         />
                         <select
-                            className="border-input bg-background flex h-9 rounded-md border px-3 py-1.5 text-sm"
+                            className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1.5 text-sm lg:w-40"
                             value={filterPublished}
                             onChange={(e) => setFilterPublished(e.target.value)}
                         >
@@ -497,12 +497,12 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                         </select>
                         <Input
                             type="date"
-                            className="bg-background h-9 w-[160px]"
+                            className="bg-background h-9 w-full lg:w-[160px]"
                             value={filterDate}
                             onChange={(e) => setFilterDate(e.target.value)}
                         />
                         <select
-                            className="border-input bg-background flex h-9 w-[80px] rounded-md border px-2.5 py-1.5 text-sm"
+                            className="border-input bg-background flex h-9 w-full rounded-md border px-2.5 py-1.5 text-sm lg:w-[80px]"
                             value={filterPerPage}
                             onChange={(e) => setFilterPerPage(e.target.value)}
                         >
@@ -512,7 +512,7 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                             <option value="100">100</option>
                         </select>
                         {(filterSearch !== '' || filterPublished !== '' || filterDate !== '' || filterPerPage !== '10') && (
-                            <Button variant="ghost" size="sm" onClick={clearFilters}>
+                            <Button variant="ghost" size="sm" className="w-fit" onClick={clearFilters}>
                                 Reset Filter
                             </Button>
                         )}
@@ -580,9 +580,12 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                                                     <TooltipProvider delayDuration={300}>
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
-                                                                <h3 className="text-sm font-bold line-clamp-2 cursor-help text-left">
+                                                                <Link
+                                                                    href={`/recordings/${item.id}/edit`}
+                                                                    className="hover:text-primary line-clamp-2 block cursor-pointer text-left text-sm font-bold transition-colors"
+                                                                >
                                                                     {item.title}
-                                                                </h3>
+                                                                </Link>
                                                             </TooltipTrigger>
                                                             <TooltipContent className="max-w-[300px] sm:max-w-[400px] lg:max-w-[500px] break-words whitespace-normal p-3 z-50">
                                                                 <p className="font-medium">{item.title}</p>
@@ -631,14 +634,11 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                                                     <DropdownMenuContent align="end">
                                                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                         <DropdownMenuSeparator />
-                                                        <DropdownMenuItem onClick={() => handleEdit(item)}>
-                                                            Edit
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/recordings/${item.id}/edit`} className="cursor-pointer">
+                                                                Edit di Studio
+                                                            </Link>
                                                         </DropdownMenuItem>
-                                                        {item.status === 'completed' && (
-                                                            <DropdownMenuItem onClick={() => handleTrim(item)}>
-                                                                Potong Audio
-                                                            </DropdownMenuItem>
-                                                        )}
                                                         {item.status === 'recording' && (
                                                             <DropdownMenuItem onClick={() => handleStop(item.id)} className="text-orange-600">
                                                                 Hentikan Rekaman

@@ -42,7 +42,7 @@ export default function Index({ categories }: { categories: Array<CategoryProps>
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Kategori Blog" />
 
-            <div className="rounded-xl px-4 py-6">
+            <div className="px-4 py-5 sm:px-6 sm:py-6">
                 <Heading title="Pengaturan Kategori" description="Manage kategori untuk blog" />
                 <div className="grid gap-4 xl:grid-cols-6">
                     <div className="xl:col-span-2">

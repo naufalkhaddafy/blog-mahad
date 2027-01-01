@@ -65,7 +65,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('radio/live-stream', [ChannelController::class, 'liveStream'])->name('radio.live-stream');
     Route::post('/recordings/bulk-publish', [RecordingController::class, 'bulkPublish'])->name('recordings.bulk-publish');
     Route::delete('/recordings/bulk-delete', [RecordingController::class, 'bulkDestroy'])->name('recordings.bulk-destroy');
-    Route::resource('recordings', RecordingController::class)->except('create', 'show', 'edit');
+    Route::resource('recordings', RecordingController::class)->except('create', 'show');
     Route::post('/recordings/{recording}/trim', [RecordingController::class, 'trim'])->name('recordings.trim');
     Route::post('/recordings/{recording}/stop', [RecordingController::class, 'stop'])->name('recordings.stop');
 

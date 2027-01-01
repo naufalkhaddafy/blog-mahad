@@ -145,9 +145,9 @@ export default function BackupIndex({ backups }: { backups: BackupItem[] }) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Backup & Restore" />
 
-            <div className="flex flex-col gap-8 p-4 sm:p-6 lg:p-10">
+            <div className="flex flex-col gap-6 p-4 sm:p-6">
                 {/* Hero Header */}
-                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-900 via-teal-900 to-cyan-900 p-6 text-white shadow-2xl sm:p-8 lg:p-10">
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-900 via-teal-900 to-cyan-900 p-5 text-white shadow-lg sm:rounded-3xl sm:p-8">
                     <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-2">
                             <div className="flex items-center gap-3">
@@ -189,9 +189,9 @@ export default function BackupIndex({ backups }: { backups: BackupItem[] }) {
                     <Heading title="Daftar Backup" description={`${backups.length} backup tersedia`} />
 
                     {backups.length > 0 ? (
-                        <Card className="overflow-hidden border-none shadow-lg">
-                            <CardContent className="p-0">
-                                <Table>
+                        <Card className="overflow-hidden border shadow-xs">
+                            <CardContent className="overflow-x-auto p-0">
+                                <Table className="min-w-[640px]">
                                     <TableHeader>
                                         <TableRow className="bg-slate-50 dark:bg-slate-800/50">
                                             <TableHead className="font-semibold">Nama Backup</TableHead>

@@ -30,6 +30,7 @@ class MonitoringController extends Controller
         $dailyVisitsQuery = PageVisit::selectRaw("
             visited_date, 
             count(*) as total_views,
+            count(DISTINCT session_id) as unique_visitors,
             SUM(CASE WHEN user_agent LIKE '%Mobile%' OR user_agent LIKE '%Android%' OR user_agent LIKE '%iPhone%' OR user_agent LIKE '%iPad%' THEN 1 ELSE 0 END) as mobile_views,
             SUM(CASE WHEN user_agent NOT LIKE '%Mobile%' AND user_agent NOT LIKE '%Android%' AND user_agent NOT LIKE '%iPhone%' AND user_agent NOT LIKE '%iPad%' THEN 1 ELSE 0 END) as desktop_views
         ");
@@ -43,7 +44,14 @@ class MonitoringController extends Controller
             
         $dailyVisits = $dailyVisitsQuery->groupBy('visited_date')
             ->orderBy('visited_date', 'asc')
-            ->get();
+            ->get()
+            ->map(fn ($row) => [
+                'visited_date' => (string) $row->visited_date,
+                'total_views' => (int) $row->total_views,
+                'unique_visitors' => (int) $row->unique_visitors,
+                'mobile_views' => (int) $row->mobile_views,
+                'desktop_views' => (int) $row->desktop_views,
+            ]);
 
         // Browser Stats
         $browserStatsQuery = PageVisit::selectRaw("
@@ -67,9 +75,13 @@ class MonitoringController extends Controller
 
         $browserStats = $browserStatsQuery->groupBy('browser')
             ->orderByDesc('total')
-            ->get();
+            ->get()
+            ->map(fn ($row) => [
+                'browser' => (string) $row->browser,
+                'total' => (int) $row->total,
+            ]);
 
-        // Top 5 halaman paling banyak dikunjungi
+        // Top 10 halaman paling banyak dikunjungi
         $topPagesQuery = PageVisit::selectRaw('url, count(*) as total_views');
         
         if ($startDate) {
@@ -85,8 +97,11 @@ class MonitoringController extends Controller
             ->get()
             ->map(function ($item) {
                 $parsed = parse_url($item->url);
-                $item->path = $parsed['path'] ?? '/';
-                return $item;
+                return [
+                    'url' => (string) $item->url,
+                    'path' => $parsed['path'] ?? '/',
+                    'total_views' => (int) $item->total_views,
+                ];
             });
         $visitorStatsQuery = PageVisit::selectRaw('visited_date, count(DISTINCT session_id) as visitors, count(*) as page_views');
         

@@ -40,7 +40,7 @@ export default function PreviewModal({
 
     return (
         <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-            <DialogContent className="max-h-[90vh] w-full max-w-4xl overflow-y-auto !rounded-2xl p-0 sm:max-w-4xl">
+            <DialogContent className="max-h-[90dvh] w-full max-w-[calc(100vw-1.5rem)] overflow-y-auto !rounded-2xl p-0 sm:max-w-4xl">
                 <DialogHeader className="sticky top-0 z-10 flex flex-row items-center justify-between border-b bg-white/95 px-6 py-3 backdrop-blur-sm dark:bg-slate-900/95">
                     <div className="flex items-center gap-2">
                         <Eye className="size-5 text-emerald-600" />

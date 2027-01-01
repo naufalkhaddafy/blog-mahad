@@ -41,7 +41,7 @@ export default function Index({ tags }: { tags: Array<TagProps> }) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Tag Blog" />
-            <div className="rounded-xl px-4 py-6">
+            <div className="px-4 py-5 sm:px-6 sm:py-6">
                 <Heading
                     title="Pengaturan Tag"
                     description="Kelola tag untuk menandai postingan blog"

@@ -94,7 +94,7 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Channel Radio" />
-            <div className="rounded-xl px-4 py-6">
+            <div className="px-4 py-5 sm:px-6 sm:py-6">
                 <Heading
                     title="Pengaturan Channel Radio"
                     description="Kelola Channel Radio disini"
@@ -204,7 +204,7 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
                                 channels.map((item, index) => (
                                     <Card
                                         key={index}
-                                        className="custom-scrollbar w-full max-w-screen overflow-x-auto p-2 md:p-4"
+                                        className="custom-scrollbar w-full min-w-0 max-w-full overflow-x-auto p-2 md:p-4"
                                     >
                                         <div className="flex items-center gap-1 md:gap-8">
                                             <div className="px-5">{index + 1}</div>

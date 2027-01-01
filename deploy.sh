@@ -266,6 +266,17 @@ if ! wait_for_db; then
 fi
 
 if [ "$IS_ROLLBACK" = false ]; then
+    log_info "Waiting for app cache warmup before migrations..."
+    docker compose -f "$COMPOSE_FILE" exec -T app sh -c '
+        for i in $(seq 1 30); do
+            if [ -f /app/bootstrap/cache/config.php ] && [ -f /app/bootstrap/cache/routes-v7.php ]; then
+                exit 0
+            fi
+            sleep 1
+        done
+        exit 0
+    ' || true
+
     log_info "Running database migrations..."
     if ! docker compose -f "$COMPOSE_FILE" exec -T app php artisan migrate --force; then
         rollback "php artisan migrate failed"

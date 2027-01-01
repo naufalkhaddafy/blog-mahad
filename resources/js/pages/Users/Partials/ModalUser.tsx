@@ -62,17 +62,17 @@ export const ModalFormUser = ({ user, roles = [] }: { user?: UserParams; roles?:
                     )}
                 </Button>
             </DialogTrigger>
-            <DialogContent className="w-4xl">
+            <DialogContent className="max-h-[90dvh] max-w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg">
                 <DialogTitle>{user ? 'Edit' : 'Tambah'} pengguna</DialogTitle>
                 <DialogDescription>
                     {user ? 'Edit' : 'Tambah'} pengguna yang dapat mengakses sistem
                 </DialogDescription>
                 <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="name" className="text-right">
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-4 sm:items-center sm:gap-4">
+                        <Label htmlFor="name" className="sm:text-right">
                             Name
                         </Label>
-                        <div className="col-span-3">
+                        <div className="sm:col-span-3">
                             <Input
                                 id="name"
                                 defaultValue={user?.name}
@@ -82,11 +82,11 @@ export const ModalFormUser = ({ user, roles = [] }: { user?: UserParams; roles?:
                             <InputError message={errors.name} className="mt-2" />
                         </div>
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="username" className="text-right">
-                            Username (untuk Login)
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-4 sm:items-center sm:gap-4">
+                        <Label htmlFor="username" className="sm:text-right">
+                            Username (Login)
                         </Label>
-                        <div className="col-span-3">
+                        <div className="sm:col-span-3">
                             <Input
                                 id="username"
                                 defaultValue={user?.username}
@@ -96,11 +96,11 @@ export const ModalFormUser = ({ user, roles = [] }: { user?: UserParams; roles?:
                             <InputError message={errors.username} className="mt-2" />
                         </div>
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="email" className="text-right">
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-4 sm:items-center sm:gap-4">
+                        <Label htmlFor="email" className="sm:text-right">
                             Email
                         </Label>
-                        <div className="col-span-3">
+                        <div className="sm:col-span-3">
                             <Input
                                 id="email"
                                 defaultValue={user?.email}
@@ -110,11 +110,11 @@ export const ModalFormUser = ({ user, roles = [] }: { user?: UserParams; roles?:
                             <InputError message={errors.email} className="mt-2" />
                         </div>
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="role" className="text-right">
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-4 sm:items-center sm:gap-4">
+                        <Label htmlFor="role" className="sm:text-right">
                             Role
                         </Label>
-                        <div className="col-span-3">
+                        <div className="sm:col-span-3">
                             <Select value={data.role} onValueChange={(value) => setData('role', value)}>
                                 <SelectTrigger clearable={false}>
                                     <SelectValue placeholder="Pilih role" />
@@ -135,11 +135,11 @@ export const ModalFormUser = ({ user, roles = [] }: { user?: UserParams; roles?:
                             Masukan password jika ingin diganti
                         </span>
                     )}
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="password" className="text-right">
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-4 sm:items-center sm:gap-4">
+                        <Label htmlFor="password" className="sm:text-right">
                             Password
                         </Label>
-                        <div className="col-span-3">
+                        <div className="sm:col-span-3">
                             <Input
                                 id="password"
                                 placeholder="Masukan password"
@@ -149,14 +149,14 @@ export const ModalFormUser = ({ user, roles = [] }: { user?: UserParams; roles?:
                             <InputError message={errors.password} className="mt-2" />
                         </div>
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="confirm_password" className="text-right">
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-4 sm:items-center sm:gap-4">
+                        <Label htmlFor="confirm_password" className="sm:text-right">
                             Konfirmasi Password
                         </Label>
                         <Input
                             id="confirm_password"
                             placeholder="Masukan Konfirmasi Password"
-                            className="col-span-3"
+                            className="sm:col-span-3"
                             type="password"
                             onChange={(e) => setData('password_confirmation', e.target.value)}
                         />

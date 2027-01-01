@@ -122,17 +122,63 @@ class RecordingController extends Controller
         return back();
     }
 
+    public function edit(Recording $recording)
+    {
+        $recording->load('channel');
+
+        return Inertia('Recordings/Studio', [
+            'recording' => [
+                'id' => $recording->id,
+                'title' => $recording->title,
+                'channel_id' => $recording->channel_id,
+                'channel' => $recording->channel ? ['id' => $recording->channel->id, 'name' => $recording->channel->name] : null,
+                'file_path' => $recording->file_path,
+                'file_size' => (int) $recording->file_size,
+                'status' => $recording->status,
+                'is_published' => (bool) $recording->is_published,
+                'created_at' => $recording->created_at?->toISOString(),
+                'updated_at' => $recording->updated_at?->toISOString(),
+            ],
+            'channels' => \App\Models\Channel::query()->select('id', 'name')->orderBy('name')->get(),
+        ]);
+    }
+
     public function update(Request $request, Recording $recording)
     {
         $request->validate([
             'title' => 'required|string|max:255',
             'is_published' => 'required|boolean',
+            'channel_id' => 'nullable|exists:channels,id',
+            'recorded_at' => 'nullable|date',
+            'audio' => 'nullable|file|mimes:mp3,wav,aac,ogg,m4a|max:512000',
         ]);
 
-        $recording->update([
+        $payload = [
             'title' => $request->title,
-            'is_published' => $request->is_published,
-        ]);
+            'is_published' => $request->boolean('is_published'),
+        ];
+
+        if ($request->has('channel_id')) {
+            $payload['channel_id'] = $request->channel_id ?: null;
+        }
+
+        if ($request->filled('recorded_at')) {
+            $payload['created_at'] = \Carbon\Carbon::parse($request->recorded_at);
+        }
+
+        if ($request->hasFile('audio')) {
+            if ($recording->file_path && Storage::disk('public')->exists($recording->file_path)) {
+                Storage::disk('public')->delete($recording->file_path);
+            }
+
+            $file = $request->file('audio');
+            $fileName = \Illuminate\Support\Str::slug($request->title . '-' . now()->format('Y-m-d-H-i-s')) . '.' . $file->getClientOriginalExtension();
+            $payload['file_path'] = $file->storeAs('recordings', $fileName, 'public');
+            $payload['file_size'] = $file->getSize();
+            $payload['status'] = 'completed';
+        }
+
+        $recording->update($payload);
 
         PublicCache::flush();
         flashMessage('Success', 'Berhasil memperbarui data rekaman.');
@@ -198,9 +244,15 @@ class RecordingController extends Controller
     public function trim(Request $request, Recording $recording)
     {
         $request->validate([
-            'start_time' => 'required|string',
-            'end_time' => 'required|string',
+            'start_time' => ['required', 'string', 'regex:/^\d{2}:\d{2}:\d{2}$/'],
+            'end_time' => ['required', 'string', 'regex:/^\d{2}:\d{2}:\d{2}$/'],
         ]);
+
+        [$sh, $sm, $ss] = array_map('intval', explode(':', $request->start_time));
+        [$eh, $em, $es] = array_map('intval', explode(':', $request->end_time));
+        if (($eh * 3600 + $em * 60 + $es) <= ($sh * 3600 + $sm * 60 + $ss)) {
+            return back()->withErrors(['message' => 'Waktu selesai harus lebih besar dari waktu mulai.']);
+        }
 
         if (!$recording->file_path || !Storage::disk('public')->exists($recording->file_path)) {
             return back()->withErrors(['message' => 'File rekaman asli tidak ditemukan.']);

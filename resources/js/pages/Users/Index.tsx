@@ -20,7 +20,7 @@ const Index = ({ users, roles }: { users: UserParams[]; roles: string[] }) => {
     return (
         <AppLayout>
             <Head title="Manajemen User" />
-            <div className="rounded-xl px-4 py-6">
+            <div className="px-4 py-5 sm:px-6 sm:py-6">
                 <Heading title="Manajemen User" description="Kelola user untuk mengakses website" />
                 <div className="max-w-5xl">
                     <div className="w-full rounded-xl border p-4 shadow xl:col-span-4">

@@ -82,7 +82,7 @@ const Index = ({ banner }: { banner: BannerProps[] }) => {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Banner" />
-            <div className="rounded-xl px-4 py-6">
+            <div className="px-4 py-5 sm:px-6 sm:py-6">
                 <Heading title="Pengaturan Banner" description="Kelola banner disini" />
                 <div className="max-w-5xl">
                     <div className="w-full rounded-xl border p-4 shadow xl:col-span-4">

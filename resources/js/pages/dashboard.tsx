@@ -200,10 +200,10 @@ export default function Dashboard({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard Admin" />
 
-            <div className="flex flex-col gap-5 p-4 sm:p-6">
+            <div className="flex w-full max-w-full min-w-0 flex-col gap-5 overflow-x-clip p-4 sm:p-6">
                 {/* Compact Header */}
                 <div className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-center">
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                         <h1 className="text-foreground text-xl font-bold tracking-tight sm:text-2xl">
                             Assalamu&apos;alaikum, {auth.user?.name || 'Admin'}
                         </h1>
@@ -211,7 +211,7 @@ export default function Dashboard({
                             Ringkasan konten, trafik kunjungan, dan status siaran Kajian Islam Sangatta.
                         </p>
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                         <Button variant="outline" size="sm" asChild>
                             <a href="/" target="_blank" rel="noopener noreferrer">
                                 Lihat Website <ArrowUpRight className="ml-1 size-3.5" />
@@ -226,13 +226,13 @@ export default function Dashboard({
                 </div>
 
                 {/* 4 Clean KPI Cards */}
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {kpis.map((item) => {
                         const Icon = item.icon;
                         return (
-                            <Link key={item.label} href={item.href} className="group block">
+                            <Link key={item.label} href={item.href} className="group block min-w-0">
                                 <Card
-                                    className={`h-full gap-2 py-4 transition-colors ${
+                                    className={`h-full min-w-0 gap-2 overflow-hidden py-4 transition-colors ${
                                         item.highlight
                                             ? 'border-amber-500/50 bg-amber-500/5 hover:border-amber-500'
                                             : 'hover:border-primary/45'
@@ -267,8 +267,8 @@ export default function Dashboard({
                 </div>
 
                 {/* Main Row: Chart (8) + Radio & Server Health (4) */}
-                <div className="grid gap-5 lg:grid-cols-12">
-                    <Card className="relative flex flex-col lg:col-span-8">
+                <div className="grid min-w-0 gap-5 lg:grid-cols-12">
+                    <Card className="relative flex min-w-0 flex-col overflow-hidden lg:col-span-8">
                         {loading && (
                             <div className="bg-background/70 absolute inset-0 z-10 flex items-center justify-center rounded-xl backdrop-blur-[2px]">
                                 <div className="border-border border-t-primary size-7 animate-spin rounded-full border-2" />
@@ -299,38 +299,61 @@ export default function Dashboard({
                                 ))}
                             </div>
                         </CardHeader>
-                        <CardContent className="flex-1 pt-2">
-                            {dailyVisits.length > 0 ? (
-                                <div
-                                    className="flex items-end gap-1.5 overflow-x-auto pb-1 sm:gap-2"
-                                    style={{ height: 220 }}
-                                >
-                                    {dailyVisits.map((day, i) => {
-                                        const barHeight =
-                                            maxDailyViews > 0
-                                                ? Math.max((day.total_views / maxDailyViews) * 165, 8)
-                                                : 8;
-                                        return (
-                                            <div
-                                                key={i}
-                                                className="group flex min-w-[28px] flex-1 flex-col items-center justify-end gap-1.5"
-                                                style={{ height: '100%' }}
-                                            >
-                                                <span className="text-muted-foreground group-hover:text-foreground text-[11px] font-medium tabular-nums transition-colors">
-                                                    {day.total_views}
-                                                </span>
-                                                <div
-                                                    className="bg-primary/80 group-hover:bg-primary w-full max-w-[44px] rounded-t-md transition-colors"
-                                                    style={{ height: barHeight }}
-                                                />
-                                                <span className="text-muted-foreground whitespace-nowrap text-[10px]">
-                                                    {formatDate(day.visited_date)}
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            ) : (
+                        <CardContent className="min-w-0 flex-1 pt-2">
+                            {dailyVisits.length > 0 ? (() => {
+                                const count = dailyVisits.length;
+                                const isDense = count > 14;
+                                const labelStep = count <= 10 ? 1 : Math.ceil(count / 6);
+                                return (
+                                    <div className="w-full min-w-0 space-y-2">
+                                        <div
+                                            className={`flex w-full items-end ${
+                                                count > 40 ? 'gap-px' : count > 14 ? 'gap-0.5' : 'gap-1'
+                                            }`}
+                                            style={{ height: 196 }}
+                                        >
+                                            {dailyVisits.map((day, i) => {
+                                                const barPct =
+                                                    maxDailyViews > 0
+                                                        ? Math.max((day.total_views / maxDailyViews) * 100, 4)
+                                                        : 4;
+                                                return (
+                                                    <div
+                                                        key={day.visited_date || i}
+                                                        title={`${formatDate(day.visited_date)}: ${day.total_views} views`}
+                                                        className="group relative flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+                                                    >
+                                                        {!isDense && (
+                                                            <span className="text-muted-foreground group-hover:text-foreground mb-1 text-[10px] font-medium tabular-nums transition-colors sm:text-[11px]">
+                                                                {day.total_views}
+                                                            </span>
+                                                        )}
+                                                        <div
+                                                            className="bg-primary/80 group-hover:bg-primary w-full rounded-t-sm transition-colors"
+                                                            style={{ height: `${Math.min(isDense ? 100 : 86, (barPct / 100) * (isDense ? 100 : 86))}%` }}
+                                                        />
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                        <div className="text-muted-foreground flex w-full items-center justify-between border-t pt-1.5 text-[10px] tabular-nums">
+                                            {dailyVisits.map((day, i) => {
+                                                const showLabel =
+                                                    i === 0 || i === count - 1 || i % labelStep === 0;
+                                                if (isDense && !showLabel) return null;
+                                                return (
+                                                    <span
+                                                        key={`lbl-${day.visited_date || i}`}
+                                                        className={isDense ? 'whitespace-nowrap' : 'min-w-0 flex-1 truncate text-center'}
+                                                    >
+                                                        {formatDate(day.visited_date)}
+                                                    </span>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                );
+                            })() : (
                                 <div className="text-muted-foreground flex h-[220px] flex-col items-center justify-center text-center">
                                     <BarChart3 className="mb-2 size-8 opacity-25" />
                                     <p className="text-sm font-medium">Belum ada data kunjungan</p>
@@ -340,7 +363,7 @@ export default function Dashboard({
                         </CardContent>
                     </Card>
 
-                    <Card className="flex flex-col lg:col-span-4">
+                    <Card className="flex min-w-0 flex-col overflow-hidden lg:col-span-4">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base">
                                 <Radio className="text-primary size-4" />
@@ -468,8 +491,8 @@ export default function Dashboard({
                 </div>
 
                 {/* Bottom Row: Recent Activity (7) + Top Pages & Quick Links (5) */}
-                <div className="grid gap-5 lg:grid-cols-12">
-                    <Card className="lg:col-span-7">
+                <div className="grid min-w-0 gap-5 lg:grid-cols-12">
+                    <Card className="min-w-0 overflow-hidden lg:col-span-7">
                         <CardHeader className="flex flex-row items-center justify-between pb-3">
                             <div>
                                 <CardTitle className="text-base">Aktivitas Konten Terbaru</CardTitle>
@@ -526,8 +549,8 @@ export default function Dashboard({
                         </CardContent>
                     </Card>
 
-                    <div className="flex flex-col gap-5 lg:col-span-5">
-                        <Card>
+                    <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+                        <Card className="min-w-0 overflow-hidden">
                             <CardHeader className="pb-3">
                                 <CardTitle className="flex items-center gap-2 text-base">
                                     <TrendingUp className="text-primary size-4" />
