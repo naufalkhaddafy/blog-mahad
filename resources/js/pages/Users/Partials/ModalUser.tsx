@@ -44,13 +44,19 @@ export const ModalFormUser = ({ user, roles = [] }: { user?: UserParams; roles?:
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button
-                    className={`${user ? 'hover:bg-secondary text-red-500" w-full justify-start rounded-sm bg-transparent px-2 py-1 text-start text-sm font-normal' : 'bg-green-700 hover:border hover:border-green-600 hover:bg-white hover:text-green-600'}`}
+                    variant={user ? 'ghost' : 'default'}
+                    size={user ? 'sm' : 'default'}
+                    className={
+                        user
+                            ? 'hover:bg-secondary w-full justify-start rounded-sm px-2 py-1 text-start text-sm font-normal'
+                            : 'cursor-pointer'
+                    }
                 >
                     {user ? (
-                        'Edit '
+                        'Edit'
                     ) : (
                         <>
-                            <CirclePlus className="mr-2" />
+                            <CirclePlus className="mr-2 size-4" />
                             Pengguna
                         </>
                     )}
@@ -110,7 +116,7 @@ export const ModalFormUser = ({ user, roles = [] }: { user?: UserParams; roles?:
                         </Label>
                         <div className="col-span-3">
                             <Select value={data.role} onValueChange={(value) => setData('role', value)}>
-                                <SelectTrigger>
+                                <SelectTrigger clearable={false}>
                                     <SelectValue placeholder="Pilih role" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -125,7 +131,7 @@ export const ModalFormUser = ({ user, roles = [] }: { user?: UserParams; roles?:
                         </div>
                     </div>
                     {user && (
-                        <span className="text-sm text-red-700">
+                        <span className="text-sm text-amber-600 dark:text-amber-400">
                             Masukan password jika ingin diganti
                         </span>
                     )}

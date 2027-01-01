@@ -23,9 +23,14 @@ export function NavMain({ title, items = [] }: { title?: string; items: NavItem[
                                     <span>{item.title}</span>
                                 </a>
                             ) : (
-                                <Link href={item.url} prefetch>
+                                <Link href={item.url} prefetch className="flex w-full items-center gap-2">
                                     {item.icon && <item.icon />}
-                                    <span>{item.title}</span>
+                                    <span className="flex-1 truncate">{item.title}</span>
+                                    {item.badge && item.badge > 0 ? (
+                                        <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white group-data-[collapsible=icon]:hidden">
+                                            {item.badge > 99 ? '99+' : item.badge}
+                                        </span>
+                                    ) : null}
                                 </Link>
                             )}
                         </SidebarMenuButton>

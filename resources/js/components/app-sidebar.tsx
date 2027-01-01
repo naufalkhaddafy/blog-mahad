@@ -17,13 +17,14 @@ import {
     AudioLines,
     DatabaseBackup,
     FolderTree,
+    Gauge,
     LayoutGrid,
+    MessageCircleQuestion,
     Newspaper,
     Radio,
     Server,
     Tags,
     Users,
-    Gauge,
 } from 'lucide-react';
 import AppLogo from './app-logo';
 import { NavFooter } from './nav-footer';
@@ -110,8 +111,20 @@ const footerNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
-    const { auth, app_version } = usePage<SharedData & { app_version?: string }>().props;
+    const { auth, app_version, pending_qna_count } = usePage<
+        SharedData & { app_version?: string; pending_qna_count?: number }
+    >().props;
     const isSuperAdmin = auth.roles?.includes('super-admin');
+
+    const blogItems: NavItem[] = [
+        ...Blog,
+        {
+            title: 'Pending / Q&A',
+            url: '/posts?status=pending',
+            icon: MessageCircleQuestion,
+            badge: pending_qna_count || 0,
+        },
+    ];
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -129,7 +142,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} title="Platform" />
-                <NavMain items={Blog} title="Blog" />
+                <NavMain items={blogItems} title="Blog" />
                 <NavMain items={radioMenu} title="Radio" />
                 <NavMain items={systemMenu.filter((item) => isSuperAdmin || (item.url !== '/log' && item.url !== '/backup' && item.url !== '/horizon'))} title="Sistem" />
             </SidebarContent>

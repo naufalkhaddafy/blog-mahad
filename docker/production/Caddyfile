@@ -4,6 +4,9 @@
 			file /app/public/frankenphp-worker.php
 		}
 	}
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
 :80 {

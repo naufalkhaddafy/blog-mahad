@@ -38,8 +38,9 @@ function SelectValue({
 function SelectTrigger({
   className,
   children,
+  clearable = true,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Trigger>) {
+}: React.ComponentProps<typeof SelectPrimitive.Trigger> & { clearable?: boolean }) {
     const { value,onChange } = React.useContext(SelectContext);
   const handleClearValue = () => {
     if (value !== null && value !== undefined) {
@@ -50,18 +51,18 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive flex h-9 w-full items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span]:line-clamp-1",
+        "border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span]:line-clamp-1",
         className
       )}
       {...props}
     >
       {children}
-      <div className="flex flex-1 gap-2 items-center justify-end">
-        {value && (
+      <div className="flex shrink-0 items-center justify-end gap-2">
+        {clearable && value && (
             <div className="flex items-center gap-2">
-                <XIcon className="ml-2 h-4 w-4 cursor-pointer" style={{ pointerEvents: 'auto' }} onClick={(e) => { e.stopPropagation(); handleClearValue(); }}/>
+                <XIcon className="h-4 w-4 cursor-pointer opacity-60 hover:opacity-100" style={{ pointerEvents: 'auto' }} onClick={(e) => { e.stopPropagation(); handleClearValue(); }}/>
                 <Separator orientation="vertical"
-                    className="flex h-full min-h-6"
+                    className="flex h-full min-h-4"
                 />
             </div>
         )}

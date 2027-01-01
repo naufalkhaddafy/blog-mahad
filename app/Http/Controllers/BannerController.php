@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BannerRequest;
 use App\Models\Banner;
 use App\Http\Resources\BannerResource;
+use App\Support\ImageUploader;
+use App\Support\PublicCache;
 use Illuminate\Support\Facades\Storage;
 
 class BannerController extends Controller
@@ -36,6 +38,7 @@ class BannerController extends Controller
         }
 
 
+        PublicCache::flush();
         flashMessage("Success", "Berhasil merubah data banner");
         return back();
     }
@@ -45,15 +48,16 @@ class BannerController extends Controller
      */
     public function store(BannerRequest $request)
     {
-        $fileName = str()->slug($request->title) . '.' . $request->file('image')->getClientOriginalExtension();
+        $imagePath = ImageUploader::storeOptimized($request->file('image'), 'images/banner', $request->title);
 
         Banner::create([
             'title' => $request->title,
             'url' => $request->url,
             'status' => $request->status,
-            "image" =>  $request->file("image")->storeAs("images/banner", $fileName, 'public'),
+            "image" => $imagePath,
         ]);
 
+        PublicCache::flush();
         flashMessage("Success", "Berhasil menambahkan banner");
 
         return back();
@@ -84,16 +88,18 @@ class BannerController extends Controller
             Storage::disk('public')->delete($banner->image);
         }
 
-        $fileName = $request->file('image') ? str()->slug($request->title) . '.' . $request->file('image')->getClientOriginalExtension() : $request->image;
-
+        $imagePath = $request->hasFile('image')
+            ? ImageUploader::storeOptimized($request->file('image'), 'images/banner', $request->title)
+            : $banner->image;
 
         $banner->update([
             'title' => $request->title,
             'url' => $request->url,
             "status" => $request->status,
-            "image" => $request->file('image') ? $request->file("image")->storeAs("images/banner", $fileName, 'public') : $banner->image,
+            "image" => $imagePath,
         ]);
 
+        PublicCache::flush();
         flashMessage("Success", "Berhasil merubah data banner");
         return back();
     }
@@ -109,6 +115,7 @@ class BannerController extends Controller
 
         $banner->delete();
 
+        PublicCache::flush();
         flashMessage("Success", "Berhasil menghapus banner ");
 
         return back();

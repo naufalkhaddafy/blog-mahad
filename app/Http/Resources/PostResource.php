@@ -37,6 +37,7 @@ class PostResource extends JsonResource
             "views" => $this->views,
             "status" => $this->status,
             "created_at" => $this->created_at->diffInMonths() < 1 ? $this->created_at->diffForHumans() : $this->created_at->translatedFormat('d F Y'),
+            "deleted_at" => $this->deleted_at?->translatedFormat('d F Y H:i'),
             "tags" => $this->tags ? collect($this->tags)->map(function ($tag) {
                 return [
                     'value' => $tag->id,

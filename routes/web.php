@@ -47,9 +47,13 @@ Route::get('/api/search', [BlogController::class, 'search'])
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('visitors', [\App\Http\Controllers\MonitoringController::class, 'visitors'])->name('monitoring.visitors');
+    Route::get('visitors/export', [\App\Http\Controllers\MonitoringController::class, 'exportVisitors'])->name('monitoring.visitors.export');
     Route::get('log', [\App\Http\Controllers\MonitoringController::class, 'logs'])->name('monitoring.logs')->middleware('role:super-admin');
     Route::resource('category', CategoryController::class)->except('show', 'edit', 'create');
     Route::post('/posts/autosave/{post?}', [PostController::class, 'autosave'])->name('posts.autosave');
+    Route::post('/posts/bulk-action', [PostController::class, 'bulkAction'])->name('posts.bulk-action');
+    Route::post('/posts/{id}/restore', [PostController::class, 'restore'])->name('posts.restore');
+    Route::delete('/posts/{id}/force-delete', [PostController::class, 'forceDelete'])->name('posts.force-delete');
     Route::resource('posts', PostController::class);
     Route::resource('tag', TagController::class)->except('show', 'edit', 'create');
     Route::resource('banner', BannerController::class)->except('show', 'edit', 'create');
@@ -59,6 +63,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('channels', ChannelController::class)->except('create', 'show', 'edit');
     Route::post('/channels/change-status', [ChannelController::class, 'status'])->name('channel.change.status');
     Route::get('radio/live-stream', [ChannelController::class, 'liveStream'])->name('radio.live-stream');
+    Route::post('/recordings/bulk-publish', [RecordingController::class, 'bulkPublish'])->name('recordings.bulk-publish');
     Route::delete('/recordings/bulk-delete', [RecordingController::class, 'bulkDestroy'])->name('recordings.bulk-destroy');
     Route::resource('recordings', RecordingController::class)->except('create', 'show', 'edit');
     Route::post('/recordings/{recording}/trim', [RecordingController::class, 'trim'])->name('recordings.trim');

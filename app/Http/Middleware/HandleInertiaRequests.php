@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Models\Channel;
+use App\Models\Post;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
 
@@ -51,6 +53,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'flash_message' => session('flash_message'),
             'radio_live' => Channel::where('status', 'live')->exists() ?? false,
+            'pending_qna_count' => fn () => $request->user()
+                ? Cache::remember('admin:pending_qna_count:v1', 30, fn () => Post::where('status', 'pending')->count())
+                : 0,
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),

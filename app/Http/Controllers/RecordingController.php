@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Recording;
+use App\Support\PublicCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -115,6 +116,7 @@ class RecordingController extends Controller
             'is_published' => $request->is_published ?? false,
         ]);
 
+        PublicCache::flush();
         flashMessage('Success', 'Berhasil mengupload rekaman.');
 
         return back();
@@ -132,6 +134,7 @@ class RecordingController extends Controller
             'is_published' => $request->is_published,
         ]);
 
+        PublicCache::flush();
         flashMessage('Success', 'Berhasil memperbarui data rekaman.');
 
         return back();
@@ -145,6 +148,7 @@ class RecordingController extends Controller
 
         $recording->delete();
 
+        PublicCache::flush();
         flashMessage('Success', 'Berhasil menghapus rekaman.');
 
         return back();
@@ -166,7 +170,27 @@ class RecordingController extends Controller
             $recording->delete();
         }
 
+        PublicCache::flush();
         flashMessage('Success', 'Berhasil menghapus rekaman terpilih.');
+
+        return back();
+    }
+
+    public function bulkPublish(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer|exists:recordings,id',
+            'is_published' => 'required|boolean',
+        ]);
+
+        $count = Recording::whereIn('id', $request->ids)->update([
+            'is_published' => $request->boolean('is_published'),
+        ]);
+
+        PublicCache::flush();
+        $label = $request->boolean('is_published') ? 'mempublikasikan' : 'menyembunyikan';
+        flashMessage('Success', "Berhasil {$label} {$count} rekaman.");
 
         return back();
     }
@@ -215,6 +239,7 @@ class RecordingController extends Controller
                 'file_size' => filesize($originalPath),
             ]);
             
+            PublicCache::flush();
             flashMessage('Success', 'Berhasil memotong rekaman audio.');
         } else {
             return back()->withErrors(['message' => 'File hasil potongan tidak ditemukan.']);
@@ -247,6 +272,7 @@ class RecordingController extends Controller
 
         \Illuminate\Support\Facades\Log::info("Manually stopped recording {$recording->id}. File size: {$size} bytes");
 
+        PublicCache::flush();
         flashMessage('Success', 'Berhasil menghentikan rekaman secara manual.');
 
         return back();

@@ -24,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
                      \Illuminate\Http\Request::HEADER_X_FORWARDED_AWS_ELB
         );
 
+        $middleware->web(prepend: [
+            \App\Http\Middleware\TrustCloudflareIp::class,
+        ]);
+
         $middleware->web(append: [
             \App\Http\Middleware\SecurityHeaders::class,
             HandleInertiaRequests::class,

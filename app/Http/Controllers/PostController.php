@@ -10,8 +10,10 @@ use App\Http\Resources\PostSingleResource;
 use App\Http\Resources\TagListResource;
 use App\Models\Category;
 use App\Models\Tag;
+use App\Support\ImageUploader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class PostController extends Controller
 {
@@ -20,9 +22,21 @@ class PostController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Post::with(['tags', 'category', 'user'])->latest();
+        $isTrashed = $request->boolean('trashed');
+        $query = $isTrashed
+            ? Post::onlyTrashed()->with(['tags', 'category', 'user'])->latest('deleted_at')
+            : Post::with(['tags', 'category', 'user'])->latest();
 
-        if ($request->filled('status')) {
+        if ($request->filled('search')) {
+            $search = mb_substr(trim((string) $request->search), 0, 120);
+            $query->where('title', 'like', "%{$search}%");
+        }
+
+        if ($request->filled('category')) {
+            $query->where('category_id', $request->category);
+        }
+
+        if (! $isTrashed && $request->filled('status')) {
             $query->where('status', '=', $request->status);
         }
 
@@ -45,7 +59,9 @@ class PostController extends Controller
 
         return inertia('Posts/Index', [
             'posts' => PostResource::collection($posts),
-            'filters' => $request->only(['status', 'date_from', 'date_to', 'per_page', 'user']),
+            'categories' => Category::query()->select('id', 'name')->orderBy('name')->get(),
+            'trashedCount' => Post::onlyTrashed()->count(),
+            'filters' => $request->only(['search', 'category', 'status', 'date_from', 'date_to', 'per_page', 'user', 'trashed']),
         ]);
     }
 
@@ -73,13 +89,15 @@ class PostController extends Controller
      */
     public function store(PostRequest $request)
     {
-        $filename = $request->file('image') ? str()->slug($request->title) . '.' . $request->file('image')->getClientOriginalExtension() : $request->image;
+        $imagePath = $request->hasFile('image')
+            ? ImageUploader::storeOptimized($request->file('image'), 'images/posts', $request->title)
+            : $request->image;
 
         $post = $request->user()->posts()->create([
             'title' => $request->title,
             'description' => $request->description,
             'category_id' => $request->category_id,
-            'image' => $request->image ? $request->file('image')->storeAs('images/posts', $filename, 'public') : null,
+            'image' => $imagePath,
             'status' => $request->status,
         ]);
 
@@ -127,13 +145,15 @@ class PostController extends Controller
             Storage::disk('public')->delete($post->image);
         }
 
-        $filename = $request->file('image') ? str()->slug($request->title) . '.' . $request->file('image')->getClientOriginalExtension() : $request->image;
+        $imagePath = $request->hasFile('image')
+            ? ImageUploader::storeOptimized($request->file('image'), 'images/posts', $request->title)
+            : $request->image;
 
         $post->update([
             'title' => $request->title,
             'description' => $request->description,
             'category_id' => $request->category_id,
-            'image' => $request->file('image') ? $request->file('image')->storeAs('images/posts', $filename, 'public') : $request->image,
+            'image' => $imagePath,
             'status' => $request->status,
         ]);
 
@@ -160,29 +180,124 @@ class PostController extends Controller
     }
 
     /**
-     * Auto-save post as draft.
+     * Restore a soft-deleted post.
+     */
+    public function restore(int $id)
+    {
+        $post = Post::onlyTrashed()->findOrFail($id);
+        $post->restore();
+
+        flashMessage('Success', 'Berhasil memulihkan postingan ' . $post->title);
+        return back();
+    }
+
+    /**
+     * Permanently delete a soft-deleted post and its cover image.
+     */
+    public function forceDelete(int $id)
+    {
+        $post = Post::onlyTrashed()->findOrFail($id);
+
+        if (!empty($post->image) && Storage::disk('public')->exists($post->image)) {
+            Storage::disk('public')->delete($post->image);
+        }
+
+        $title = $post->title;
+        $post->tags()->detach();
+        $post->forceDelete();
+
+        flashMessage('Success', 'Postingan ' . $title . ' dihapus permanen');
+        return back();
+    }
+
+    /**
+     * Bulk actions on selected posts.
+     */
+    public function bulkAction(Request $request)
+    {
+        $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+            'action' => ['required', Rule::in(['publish', 'draft', 'pending', 'archived', 'delete', 'restore', 'force_delete'])],
+        ]);
+
+        $ids = $request->input('ids', []);
+        $action = $request->input('action');
+
+        if ($action === 'restore') {
+            $posts = Post::onlyTrashed()->whereIn('id', $ids)->get();
+            foreach ($posts as $post) {
+                $post->restore();
+            }
+            flashMessage('Success', "Berhasil memulihkan {$posts->count()} postingan");
+        } elseif ($action === 'force_delete') {
+            $posts = Post::onlyTrashed()->whereIn('id', $ids)->get();
+            foreach ($posts as $post) {
+                if (!empty($post->image) && Storage::disk('public')->exists($post->image)) {
+                    Storage::disk('public')->delete($post->image);
+                }
+                $post->tags()->detach();
+                $post->forceDelete();
+            }
+            flashMessage('Success', "Berhasil menghapus permanen {$posts->count()} postingan");
+        } elseif ($action === 'delete') {
+            $posts = Post::whereIn('id', $ids)->get();
+            foreach ($posts as $post) {
+                $post->delete();
+            }
+            flashMessage('Success', "Berhasil memindahkan {$posts->count()} postingan ke sampah");
+        } else {
+            $statusEnum = PostStatus::from($action);
+            $posts = Post::whereIn('id', $ids)->get();
+            foreach ($posts as $post) {
+                $post->update(['status' => $statusEnum]);
+            }
+            flashMessage('Success', "Berhasil mengubah status {$posts->count()} postingan ke {$action}");
+        }
+
+        return back();
+    }
+
+    /**
+     * Auto-save post as draft without downgrading non-draft posts.
      */
     public function autosave(Request $request, ?Post $post = null)
     {
         $request->validate([
             'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['integer', 'exists:tags,id'],
         ]);
 
         $data = [
             'title' => $request->title,
             'description' => $request->description ?? '',
             'category_id' => $request->category_id ?: null,
-            'status' => PostStatus::DRAFT,
         ];
 
         if ($post) {
+            // Preserve existing status if post is already published/pending/archived
+            if ($post->status !== PostStatus::DRAFT) {
+                return response()->json([
+                    'id' => $post->id,
+                    'saved_at' => now()->format('H:i'),
+                    'url' => route('posts.update', $post),
+                    'skipped' => true,
+                ]);
+            }
+
             $post->update($data);
-            if ($request->filled('tags')) {
+            if ($request->has('tags') && is_array($request->tags)) {
                 $post->tags()->sync($request->tags);
             }
         } else {
-            $post = $request->user()->posts()->create($data);
-            if ($request->filled('tags')) {
+            $post = $request->user()->posts()->create([
+                ...$data,
+                'status' => PostStatus::DRAFT,
+            ]);
+            if ($request->filled('tags') && is_array($request->tags)) {
                 $post->tags()->attach($request->tags);
             }
         }

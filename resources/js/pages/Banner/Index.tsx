@@ -86,9 +86,9 @@ const Index = ({ banner }: { banner: BannerProps[] }) => {
                 <Heading title="Pengaturan Banner" description="Kelola banner disini" />
                 <div className="max-w-5xl">
                     <div className="w-full rounded-xl border p-4 shadow xl:col-span-4">
-                        <div className="mb-10">
+                        <div className="mb-6">
                             <Button
-                                className="cursor-pointer bg-green-700 hover:border hover:border-green-600 hover:bg-white hover:text-green-600"
+                                className="cursor-pointer"
                                 onClick={handleOpenForm}
                             >
                                 {openForm ? (

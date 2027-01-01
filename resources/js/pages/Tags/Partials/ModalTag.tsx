@@ -34,8 +34,8 @@ export const ModalEditTag = ({ tag }: { tag: TagProps }) => {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="border border-orange-400 bg-transparent text-orange-600 hover:bg-white hover:text-orange-700">
-                    <PencilIcon />
+                <Button variant="outline" size="icon" className="size-8 border-amber-500/40 text-amber-600 hover:bg-amber-500/10 hover:text-amber-700 dark:text-amber-400">
+                    <PencilIcon className="size-4" />
                 </Button>
             </DialogTrigger>
             <DialogContent>
@@ -88,8 +88,8 @@ export const ModalDeleteTag = ({ tag }: { tag: TagProps }) => {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="border border-red-500 bg-transparent text-red-600 hover:bg-white hover:text-red-500">
-                    <Trash2 />
+                <Button variant="outline" size="icon" className="size-8 border-red-500/40 text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400">
+                    <Trash2 className="size-4" />
                 </Button>
             </DialogTrigger>
             <DialogContent>

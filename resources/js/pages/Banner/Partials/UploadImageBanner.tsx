@@ -57,11 +57,11 @@ export default function UploadImageBanner({
                 </>
             ) : (
                 <label htmlFor="image" className="block">
-                    <div className="hover:border-primary-500 flex aspect-16/9 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 p-10 transition hover:bg-gray-100">
+                    <div className="border-border bg-muted/40 hover:border-primary/60 hover:bg-muted/70 flex aspect-16/9 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed p-10 transition">
                         <div className="flex flex-col items-center justify-center">
-                            <ImageUp className="inline h-6 w-6 stroke-[1.5] text-gray-400" />
-                            <div className="my-2 text-sm text-gray-800">Upload image</div>
-                            <div className="text-2xl text-gray-500">1280 × 720 (16:9)</div>
+                            <ImageUp className="text-muted-foreground inline h-6 w-6 stroke-[1.5]" />
+                            <div className="text-foreground my-2 text-sm font-medium">Upload image</div>
+                            <div className="text-muted-foreground text-xl">1280 × 720 (16:9)</div>
                         </div>
                     </div>
                     <input

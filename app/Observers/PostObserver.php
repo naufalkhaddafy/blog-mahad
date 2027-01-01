@@ -3,7 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Post;
-use Illuminate\Support\Str;
+use App\Support\PublicCache;
 
 class PostObserver
 {
@@ -24,11 +24,19 @@ class PostObserver
     }
 
     /**
+     * Handle the Post "saved" event.
+     */
+    public function saved(Post $post): void
+    {
+        PublicCache::flush();
+    }
+
+    /**
      * Handle the Post "deleted" event.
      */
     public function deleted(Post $post): void
     {
-        //
+        PublicCache::flush();
     }
 
     /**
@@ -36,7 +44,7 @@ class PostObserver
      */
     public function restored(Post $post): void
     {
-        //
+        PublicCache::flush();
     }
 
     /**
@@ -44,6 +52,6 @@ class PostObserver
      */
     public function forceDeleted(Post $post): void
     {
-        //
+        PublicCache::flush();
     }
 }

@@ -30,7 +30,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[];
@@ -38,6 +38,8 @@ interface DataTableProps<TData, TValue> {
     hidePagination?: boolean;
     hideSearch?: boolean;
     meta?: any;
+    onSelectionChange?: (rows: TData[]) => void;
+    selectionResetKey?: number | string;
 }
 
 export function DataTable<TData, TValue>({
@@ -46,6 +48,8 @@ export function DataTable<TData, TValue>({
     hidePagination = false,
     hideSearch = false,
     meta,
+    onSelectionChange,
+    selectionResetKey,
 }: DataTableProps<TData, TValue>) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -79,6 +83,19 @@ export function DataTable<TData, TValue>({
         meta,
         onGlobalFilterChange: setGlobalFilter,
     });
+
+    useEffect(() => {
+        if (selectionResetKey !== undefined) {
+            setRowSelection({});
+        }
+    }, [selectionResetKey]);
+
+    useEffect(() => {
+        if (onSelectionChange) {
+            onSelectionChange(table.getSelectedRowModel().rows.map((r) => r.original));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [rowSelection, data, onSelectionChange]);
 
     return (
         <div className="w-full">

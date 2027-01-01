@@ -3,16 +3,16 @@ import { asset } from '@/lib/utils';
 export default function AppLogo() {
     return (
         <>
-            <div className="text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md bg-white">
+            <div className="border-border flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg border bg-white p-0.5 shadow-xs">
                 <img
                     src={asset('assets/logo-kis-new.png')}
-                    className="size-5 fill-current text-white dark:text-black"
+                    alt="KIS"
+                    className="size-full object-contain"
                 />
             </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-none font-semibold">
-                    Kajian Islam Sangatta
-                </span>
+            <div className="ml-1 grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-semibold">Kajian Islam Sangatta</span>
+                <span className="text-muted-foreground truncate text-[11px]">Panel Admin</span>
             </div>
         </>
     );

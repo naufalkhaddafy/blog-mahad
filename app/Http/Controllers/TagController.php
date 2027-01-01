@@ -7,6 +7,7 @@ use App\Http\Requests\StoreTagRequest;
 use App\Http\Requests\TagRequest;
 use App\Http\Requests\UpdateTagRequest;
 use App\Http\Resources\TagResource;
+use App\Support\PublicCache;
 
 class TagController extends Controller
 {
@@ -34,6 +35,7 @@ class TagController extends Controller
     public function store(TagRequest $request)
     {
         Tag::create($request->all());
+        PublicCache::flush();
         flashMessage("Success", " Berhasil menambahkan Tag $request->name");
         return back();
     }
@@ -60,6 +62,7 @@ class TagController extends Controller
     public function update(TagRequest $request, Tag $tag)
     {
         $tag->update($request->all());
+        PublicCache::flush();
 
         flashMessage('Success', "Berhasil mengubah Tag $tag->name");
         return back();
@@ -71,6 +74,7 @@ class TagController extends Controller
     public function destroy(Tag $tag)
     {
         $tag->delete();
+        PublicCache::flush();
         flashMessage('Success', "Berhasil menghapus Tag $tag->name");
         return back();
     }

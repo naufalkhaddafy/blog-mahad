@@ -1,6 +1,5 @@
 'use client';
 import Editor from '@/components/Editor';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { MultiSelect } from '@/components/multi-select';
 import { Button } from '@/components/ui/button';
@@ -15,9 +14,9 @@ import {
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { CheckCircle, Eye, LoaderCircle, Save } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Eye, LoaderCircle, Save } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CategoryProps } from '../Categories/Partials/Type';
 import { TagPropsSelect } from '../Tags/Partials/Type';
@@ -152,155 +151,176 @@ export default function Form({ posts, page_settings, categories, tags, status }:
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={page_settings.title} />
-            <div className="rounded-xl px-4 py-6">
-                <div className="flex items-center justify-between">
-                    <Heading title={`${page_settings.title}`} description={page_settings.description} />
+            <div className="px-4 py-6 sm:px-6">
+                <div className="mb-5 flex flex-col justify-between gap-3 border-b pb-4 sm:flex-row sm:items-center">
+                    <div className="flex items-start gap-3">
+                        <Button variant="outline" size="icon" className="mt-0.5 size-9 shrink-0" asChild>
+                            <Link href="/posts" aria-label="Kembali ke daftar postingan">
+                                <ArrowLeft className="size-4" />
+                            </Link>
+                        </Button>
+                        <div className="space-y-0.5">
+                            <h1 className="text-xl font-bold tracking-tight">{page_settings.title}</h1>
+                            <p className="text-muted-foreground text-sm">{page_settings.description}</p>
+                        </div>
+                    </div>
 
                     {/* Draft Status Indicator */}
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex items-center gap-2 text-xs font-medium sm:text-sm">
                         {draftStatus === 'saving' && (
-                            <span className="flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-amber-600 dark:bg-amber-900/20">
+                            <span className="flex items-center gap-1.5 rounded-full bg-amber-500/12 px-3 py-1.5 text-amber-700 dark:text-amber-300">
                                 <LoaderCircle className="size-3.5 animate-spin" />
                                 Menyimpan draft...
                             </span>
                         )}
                         {draftStatus === 'saved' && savedAt && (
-                            <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-600 dark:bg-emerald-900/20">
+                            <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1.5 text-emerald-700 dark:text-emerald-300">
                                 <CheckCircle className="size-3.5" />
                                 Draft tersimpan {savedAt}
                             </span>
                         )}
                         {draftStatus === 'error' && (
-                            <span className="flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1.5 text-red-600 dark:bg-red-900/20">
+                            <span className="flex items-center gap-1.5 rounded-full bg-red-500/12 px-3 py-1.5 text-red-700 dark:text-red-300">
                                 Gagal menyimpan draft
                             </span>
                         )}
                     </div>
                 </div>
-                <div className="max-w-screen">
-                    <div className="w-full rounded-xl border p-4 shadow xl:col-span-4">
-                        <form className="p-2" onSubmit={onSubmit}>
-                            <div className="grid gap-7 xl:grid-cols-7">
-                                <div className="flex w-full flex-col gap-5 xl:col-span-3">
-                                    <div>
-                                        <Label htmlFor="image">Image</Label>
-                                        <UploadImage
-                                            setData={setData}
-                                            data={posts.imageSrc}
-                                            errors={errors.image}
-                                        />
-                                    </div>
 
-                                    <div>
-                                        <Label htmlFor="title">Judul </Label>
-                                        <Input
-                                            id="title"
-                                            type="text"
-                                            className="w-full"
-                                            value={data.title}
-                                            onChange={(e) => setData('title', e.target.value)}
-                                            placeholder="Masukan Judul"
-                                        />
-                                        <InputError className="mt-2" message={errors.title} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="kategori">Kategori </Label>
-                                        <Select
-                                            value={`${data.category_id}`}
-                                            onValueChange={(value) => setData('category_id', value)}
-                                        >
-                                            <SelectTrigger className="w-full">
-                                                <SelectValue placeholder="Pilih Kategori" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {categories.map((category) => (
-                                                    <SelectItem
-                                                        key={category.id}
-                                                        value={`${category.id}`}
-                                                    >
-                                                        {category.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError className="mt-2" message={errors.category_id} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="tags">Tag</Label>
-                                        <MultiSelect
-                                            options={tags}
-                                            onValueChange={(selected) => setData('tags', selected)}
-                                            defaultValue={data.tags}
-                                            placeholder="Pilih Tags"
-                                            variant="default"
-                                            maxCount={10}
-                                        />
-                                        <InputError className="mt-2" message={errors.tags} />
-                                    </div>
-
-                                    <div>
-                                        <Label htmlFor="status">Status</Label>
-                                        <Select
-                                            value={data.status}
-                                            onValueChange={(value) => setData('status', value)}
-                                        >
-                                            <SelectTrigger className="w-full">
-                                                <SelectValue placeholder="Pilih Status" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {status.map((status, index) => (
-                                                    <SelectItem
-                                                        key={index}
-                                                        value={`${status}`}
-                                                        className="capitalize"
-                                                    >
-                                                        {status}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <InputError className="mt-2" message={errors.status} />
-                                    </div>
-                                </div>
-
-                                <div className="gap-2 xl:col-span-4">
-                                    <Label htmlFor="description">Deskripsi</Label>
-                                    <Editor
-                                        content={data.description}
-                                        setContent={(newContent) =>
-                                            setData('description', newContent)
-                                        }
-                                    />
-                                    <InputError className="mt-2" message={errors.description} />
-                                </div>
+                <form onSubmit={onSubmit} className="grid gap-6 xl:grid-cols-12">
+                    {/* Main Writing Area (left, wide) */}
+                    <div className="space-y-5 xl:col-span-8">
+                        <div className="bg-card space-y-5 rounded-xl border p-4 shadow-xs sm:p-6">
+                            <div className="space-y-2">
+                                <Label htmlFor="title" className="text-sm font-semibold">
+                                    Judul Artikel
+                                </Label>
+                                <Input
+                                    id="title"
+                                    type="text"
+                                    className="h-11 w-full text-base font-medium"
+                                    value={data.title}
+                                    onChange={(e) => setData('title', e.target.value)}
+                                    placeholder="Tulis judul artikel yang jelas dan menarik..."
+                                />
+                                <InputError message={errors.title} />
                             </div>
 
-                            <div className="mt-3 flex items-center gap-3 py-7">
-                                <Button disabled={processing} asChild className="cursor-pointer">
-                                    <button type="submit">
-                                        {processing && (
-                                            <LoaderCircle className="h-4 w-4 animate-spin" />
-                                        )}
-                                        <Save className="size-4" />
-                                        Simpan
-                                    </button>
-                                </Button>
+                            <div className="space-y-2">
+                                <Label htmlFor="description" className="text-sm font-semibold">
+                                    Isi Artikel
+                                </Label>
+                                <Editor
+                                    content={data.description}
+                                    setContent={(newContent) =>
+                                        setData('description', newContent)
+                                    }
+                                />
+                                <InputError message={errors.description} />
+                            </div>
+                        </div>
+                    </div>
 
+                    {/* Publish & Metadata Sidebar (right) */}
+                    <div className="space-y-5 xl:col-span-4">
+                        <div className="bg-card space-y-4 rounded-xl border p-4 shadow-xs sm:p-5 xl:sticky xl:top-6">
+                            <h2 className="text-sm font-semibold">Publikasi</h2>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="status">Status</Label>
+                                <Select
+                                    value={data.status}
+                                    onValueChange={(value) => setData('status', value)}
+                                >
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue placeholder="Pilih Status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {status.map((st, index) => (
+                                            <SelectItem
+                                                key={index}
+                                                value={`${st}`}
+                                                className="capitalize"
+                                            >
+                                                {st}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.status} />
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-1">
+                                <Button disabled={processing} type="submit" className="flex-1 cursor-pointer">
+                                    {processing && (
+                                        <LoaderCircle className="mr-1.5 size-4 animate-spin" />
+                                    )}
+                                    <Save className="mr-1.5 size-4" />
+                                    Simpan
+                                </Button>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     className="cursor-pointer"
                                     onClick={() => setPreviewOpen(true)}
                                 >
-                                    <Eye className="size-4" />
+                                    <Eye className="mr-1.5 size-4" />
                                     Preview
                                 </Button>
                             </div>
-                        </form>
+
+                            <div className="space-y-4 border-t pt-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="kategori">Kategori</Label>
+                                    <Select
+                                        value={`${data.category_id}`}
+                                        onValueChange={(value) => setData('category_id', value)}
+                                    >
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue placeholder="Pilih Kategori" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {categories.map((category) => (
+                                                <SelectItem
+                                                    key={category.id}
+                                                    value={`${category.id}`}
+                                                >
+                                                    {category.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError message={errors.category_id} />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="tags">Tag</Label>
+                                    <MultiSelect
+                                        options={tags}
+                                        onValueChange={(selected) => setData('tags', selected)}
+                                        defaultValue={data.tags}
+                                        placeholder="Pilih Tags"
+                                        variant="default"
+                                        maxCount={10}
+                                    />
+                                    <InputError message={errors.tags} />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="image">Gambar Cover</Label>
+                                    <UploadImage
+                                        setData={setData}
+                                        data={posts.imageSrc}
+                                        errors={errors.image}
+                                    />
+                                    <p className="text-muted-foreground text-[11px]">
+                                        Otomatis dioptimasi ke format WebP (maks 1600px).
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                </form>
             </div>
 
             <PreviewModal

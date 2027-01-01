@@ -75,6 +75,18 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
         });
     };
 
+    const handleBulkPublish = (publish: boolean) => {
+        if (selectedIds.length === 0) return;
+        router.post(
+            route('recordings.bulk-publish'),
+            { ids: selectedIds, is_published: publish },
+            {
+                preserveScroll: true,
+                onSuccess: () => setSelectedIds([]),
+            },
+        );
+    };
+
     const toggleSelectAll = (checked: boolean) => {
         if (checked) {
             setSelectedIds(items.map((item: any) => item.id));
@@ -274,9 +286,9 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                         Upload Audio
                     </Button>
                 </div>
-                <div className="max-w-5xl mt-6">
+                <div className="mt-6 w-full">
                     {showUpload && (
-                        <div className="mb-6 rounded-xl border p-4 shadow bg-slate-50">
+                        <div className="bg-muted/40 mb-6 rounded-xl border p-4 shadow-xs">
                             <h3 className="font-bold text-lg mb-4">Upload Rekaman Manual</h3>
                             <form onSubmit={onUploadSubmit}>
                                 <div className="grid gap-4">
@@ -413,7 +425,7 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
 
                                     <div className="relative w-full h-8 flex items-center">
                                         {/* Track Background */}
-                                        <div className="absolute w-full h-3 bg-gray-200 rounded-full" />
+                                        <div className="bg-muted absolute h-3 w-full rounded-full" />
 
                                         {/* Highlighted Range */}
                                         <div
@@ -467,15 +479,15 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                         </div>
                     )}
 
-                    <div className="flex flex-wrap gap-4 mb-4">
+                    <div className="bg-muted/35 mb-4 flex flex-wrap items-center gap-2.5 rounded-lg border p-2.5">
                         <Input
                             placeholder="Cari judul rekaman..."
-                            className="max-w-xs bg-white"
+                            className="bg-background h-9 w-full sm:max-w-xs"
                             value={filterSearch}
                             onChange={(e) => setFilterSearch(e.target.value)}
                         />
                         <select
-                            className="flex h-10 w-full max-w-[200px] rounded-md border border-input bg-white px-3 py-2 text-sm"
+                            className="border-input bg-background flex h-9 rounded-md border px-3 py-1.5 text-sm"
                             value={filterPublished}
                             onChange={(e) => setFilterPublished(e.target.value)}
                         >
@@ -485,31 +497,45 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                         </select>
                         <Input
                             type="date"
-                            className="max-w-[160px] bg-white"
+                            className="bg-background h-9 w-[160px]"
                             value={filterDate}
                             onChange={(e) => setFilterDate(e.target.value)}
                         />
                         <select
-                            className="flex h-10 max-w-[100px] rounded-md border border-input bg-white px-3 py-2 text-sm"
+                            className="border-input bg-background flex h-9 w-[80px] rounded-md border px-2.5 py-1.5 text-sm"
                             value={filterPerPage}
                             onChange={(e) => setFilterPerPage(e.target.value)}
                         >
-                            <option value="10">10 </option>
-                            <option value="25">25 </option>
-                            <option value="50">50 </option>
-                            <option value="100">100 </option>
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
                         </select>
                         {(filterSearch !== '' || filterPublished !== '' || filterDate !== '' || filterPerPage !== '10') && (
-                            <Button variant="destructive" onClick={clearFilters}>Reset Filter</Button>
-                        )}
-                        {selectedIds.length > 0 && (
-                            <Button variant="destructive" onClick={handleBulkDelete}>
-                                Hapus {selectedIds.length} Terpilih
+                            <Button variant="ghost" size="sm" onClick={clearFilters}>
+                                Reset Filter
                             </Button>
                         )}
                     </div>
 
-                    <div className="rounded-md border overflow-x-auto bg-white">
+                    {selectedIds.length > 0 && (
+                        <div className="bg-primary/5 border-primary/25 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm">
+                            <span className="font-semibold">{selectedIds.length} rekaman dipilih</span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <Button size="sm" variant="outline" onClick={() => handleBulkPublish(true)}>
+                                    Publish Terpilih
+                                </Button>
+                                <Button size="sm" variant="outline" onClick={() => handleBulkPublish(false)}>
+                                    Jadikan Draft
+                                </Button>
+                                <Button size="sm" variant="destructive" onClick={handleBulkDelete}>
+                                    Hapus Terpilih
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="bg-card overflow-x-auto rounded-lg border">
                         <Table>
                             <TableHeader>
                                 <TableRow>
@@ -672,7 +698,7 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                     <DialogHeader>
                         <DialogTitle>Konfirmasi Potong Audio</DialogTitle>
                         <DialogDescription>
-                            Apakah Anda yakin ingin memotong rekaman ini dari <strong className="text-black">{trimForm.data.start_time}</strong> hingga <strong className="text-black">{trimForm.data.end_time}</strong>?
+                            Apakah Anda yakin ingin memotong rekaman ini dari <strong className="text-foreground">{trimForm.data.start_time}</strong> hingga <strong className="text-foreground">{trimForm.data.end_time}</strong>?
                             <br /><br />
                             <span className="text-red-600 font-semibold">Perhatian:</span> File mentah rekaman ini akan langsung tertimpa (terhapus dan diganti dengan versi yang dipotong) untuk menghemat penyimpanan. Tindakan ini tidak dapat dibatalkan.
                         </DialogDescription>

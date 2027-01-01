@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use App\Support\PublicCache;
 use Inertia\Inertia;
 
 class CategoryController extends Controller
@@ -34,6 +35,7 @@ class CategoryController extends Controller
     {
         // dd($request);
         Category::create($request->all());
+        PublicCache::flush();
 
         flashMessage('Success', 'Berhasil menambahkan kategori');
 
@@ -62,6 +64,7 @@ class CategoryController extends Controller
     public function update(CategoryRequest $request, Category $category)
     {
         $category->update($request->all());
+        PublicCache::flush();
         flashMessage("Success", "Berhasil merubah data $category->name");
         return back();
     }
@@ -72,6 +75,7 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         $category->delete();
+        PublicCache::flush();
         flashMessage("Success", "Berhasil menghapus data kategori $category->name");
     }
 }

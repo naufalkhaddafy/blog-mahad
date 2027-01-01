@@ -158,4 +158,42 @@ class MonitoringController extends Controller
             'recordLogs' => $recordLogs,
         ]);
     }
+
+    public function exportVisitors(Request $request)
+    {
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+
+        $query = PageVisit::query()->orderBy('created_at', 'desc');
+        if ($startDate) {
+            $query->where('visited_date', '>=', $startDate);
+        }
+        if ($endDate) {
+            $query->where('visited_date', '<=', $endDate);
+        }
+
+        $filename = 'visitors-' . ($startDate ?: 'all') . '-to-' . ($endDate ?: now()->format('Y-m-d')) . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Tanggal', 'Waktu', 'URL', 'IP Address', 'Referer', 'User Agent']);
+
+            $query->chunk(500, function ($rows) use ($out) {
+                foreach ($rows as $row) {
+                    fputcsv($out, [
+                        $row->visited_date,
+                        $row->created_at?->format('Y-m-d H:i:s'),
+                        $row->url,
+                        $row->ip_address,
+                        $row->referer,
+                        $row->user_agent,
+                    ]);
+                }
+            });
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
 }

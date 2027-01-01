@@ -35,6 +35,7 @@ export type PostProps = {
     slug: string;
     status: string;
     created_at: string;
+    deleted_at?: string | null;
     views: number;
     tags: Array<TagPropsSelect>;
 };

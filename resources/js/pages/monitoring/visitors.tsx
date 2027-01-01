@@ -1,9 +1,10 @@
 import Heading from '@/components/heading';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
-import { Activity, BarChart, MonitorPlay, Users, Search } from 'lucide-react';
+import { Activity, BarChart, Download, MonitorPlay, Users, Search } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import { id } from 'date-fns/locale';
 import {
@@ -137,11 +138,20 @@ export default function Visitors({ stats, dailyVisits, topPages, browserStats, r
 
     const maxDailyViews = dailyVisits.length > 0 ? Math.max(...dailyVisits.map((d) => d.total_views)) : 1;
 
-    // Filter Logic
-    const initialDateRange: DateRange | undefined = filters.start_date && filters.end_date ? {
-        from: new Date(filters.start_date),
-        to: new Date(filters.end_date)
-    } : undefined;
+    // Parse YYYY-MM-DD safely in local timezone
+    const parseLocalDate = (ymd?: string) => {
+        if (!ymd) return undefined;
+        const [y, m, d] = ymd.split('-').map(Number);
+        if (!y || !m || !d) return undefined;
+        return new Date(y, m - 1, d);
+    };
+
+    const initialDateRange: DateRange | undefined = filters.start_date
+        ? {
+              from: parseLocalDate(filters.start_date),
+              to: parseLocalDate(filters.end_date),
+          }
+        : undefined;
 
     const [date, setDate] = useState<DateRange | undefined>(initialDateRange);
     const [activeTab, setActiveTab] = useState<'device' | 'browser'>('device');
@@ -158,27 +168,39 @@ export default function Visitors({ stats, dailyVisits, topPages, browserStats, r
                 { preserveState: true, preserveScroll: true, replace: true }
             );
         } else if (!range) {
-            // clear filter
             router.get(route('monitoring.visitors'), {}, { preserveState: true, preserveScroll: true, replace: true });
         }
     };
+
+    const exportUrl = (() => {
+        const params = new URLSearchParams();
+        if (filters.start_date) params.set('start_date', filters.start_date);
+        if (filters.end_date) params.set('end_date', filters.end_date);
+        const qs = params.toString();
+        return `/visitors/export${qs ? `?${qs}` : ''}`;
+    })();
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Visitor Stats" />
 
-            <div className="flex flex-col gap-8 p-4 sm:p-6 lg:p-10">
+            <div className="flex flex-col gap-6 p-4 sm:p-6">
                 {/* Header components */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <Heading title="Visitor Stats" description="Pantau detail trafik kunjungan website Anda" />
-                    
-                    {/* Date Filter */}
-                    <div className="flex items-center gap-2">
-                        <DateRangePicker 
-                            value={date} 
-                            onChange={handleFilter} 
-                            className="w-[280px]"
+
+                    {/* Date Filter + Export CSV */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <DateRangePicker
+                            value={date}
+                            onChange={handleFilter}
+                            className="bg-background w-full sm:w-[260px]"
                         />
+                        <Button variant="outline" size="sm" className="h-9 shrink-0" asChild>
+                            <a href={exportUrl}>
+                                <Download className="mr-1.5 size-4" /> Export CSV
+                            </a>
+                        </Button>
                     </div>
                 </div>
 
@@ -314,16 +336,18 @@ export default function Visitors({ stats, dailyVisits, topPages, browserStats, r
                                         <p className="text-xs text-muted-foreground">Statistik Pilihan Pengguna</p>
                                     </div>
                                 </div>
-                                <div className="inline-flex h-9 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 p-1 text-slate-500 sm:w-auto w-full">
-                                    <button 
-                                        onClick={() => setActiveTab('device')} 
-                                        className={`inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-all ${activeTab === 'device' ? 'bg-white text-slate-950 shadow-sm dark:bg-slate-950 dark:text-slate-50' : 'hover:bg-slate-200 dark:hover:bg-slate-700'}`}
+                                <div className="bg-muted inline-flex h-9 w-full items-center justify-center rounded-lg p-1 sm:w-auto">
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('device')}
+                                        className={`inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold transition-colors ${activeTab === 'device' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
                                     >
                                         Perangkat
                                     </button>
-                                    <button 
-                                        onClick={() => setActiveTab('browser')} 
-                                        className={`inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-all ${activeTab === 'browser' ? 'bg-white text-slate-950 shadow-sm dark:bg-slate-950 dark:text-slate-50' : 'hover:bg-slate-200 dark:hover:bg-slate-700'}`}
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('browser')}
+                                        className={`inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold transition-colors ${activeTab === 'browser' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
                                     >
                                         Browser
                                     </button>
