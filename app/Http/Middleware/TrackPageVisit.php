@@ -26,9 +26,15 @@ class TrackPageVisit
         $isRegularAjax = $request->ajax() && !$isInertia;
 
         if ($request->isMethod('GET') && $response->getStatusCode() === 200 && !$isRegularAjax) {
-            
+
             // Jangan track request ke aset/file
-            if (preg_match('/\.(css|js|jpg|jpeg|png|gif|svg|ico|woff|woff2|ttf|eot)$/i', $request->path())) {
+            if (preg_match('/\.(css|js|jpg|jpeg|png|gif|svg|ico|woff|woff2|ttf|eot|xml|txt|json)$/i', $request->path())) {
+                return $response;
+            }
+
+            // Jangan track bot/crawler/monitoring agar statistik pengunjung akurat
+            $userAgent = (string) $request->userAgent();
+            if ($userAgent === '' || preg_match('/bot|crawl|spider|slurp|mediapartners|facebookexternalhit|twitterbot|whatsapp|telegrambot|discordbot|curl|wget|python-requests|go-http-client|headlesschrome|lighthouse|pingdom|uptimerobot|gtmetrix|ahrefs|semrush|mj12bot|dotbot|bytespider|gptbot|claudebot|google-extended|googleother|google-cloudvertexbot/i', $userAgent)) {
                 return $response;
             }
 

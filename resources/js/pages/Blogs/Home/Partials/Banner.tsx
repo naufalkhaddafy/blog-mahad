@@ -41,6 +41,8 @@ export const Banner = ({ bannerData }: { bannerData: BannerProps[] }) => {
                                 alt={value.title}
                                 className="h-full w-full object-cover"
                                 loading={index === 0 ? 'eager' : 'lazy'}
+                                decoding={index === 0 ? 'sync' : 'async'}
+                                fetchPriority={index === 0 ? 'high' : 'auto'}
                             />
                             <div
                                 className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent"

@@ -1,22 +1,83 @@
 import useRadio from '@/hooks/useRadio';
 import { globalAudio } from '@/lib/globalAudio';
-// @ts-ignore
 import { router } from '@inertiajs/react';
 import {
     ChevronDown,
     ChevronUp,
     Download,
+    Moon,
     Pause,
     Play,
     RefreshCw,
+    RotateCcw,
     SkipBack,
     SkipForward,
     Square,
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { Container } from '../Container';
 import { EqualizerBars } from './EqualizerBars';
+
+const PROGRESS_STORAGE_KEY = 'kis:audio-progress:v1';
+const MAX_SAVED_PROGRESS = 30;
+const SLEEP_OPTIONS = [15, 30, 45, 60] as const;
+
+type SavedProgressMap = Record<string, { time: number; duration: number; updatedAt: number }>;
+
+function readSavedProgress(): SavedProgressMap {
+    if (typeof window === 'undefined') return {};
+    try {
+        const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+function writeSavedProgress(id: number, time: number, duration: number) {
+    if (typeof window === 'undefined' || !id) return;
+    try {
+        const map = readSavedProgress();
+        if (time <= 10 || (duration > 0 && time >= duration - 10)) {
+            delete map[String(id)];
+        } else {
+            map[String(id)] = { time, duration, updatedAt: Date.now() };
+            const keys = Object.keys(map);
+            if (keys.length > MAX_SAVED_PROGRESS) {
+                keys.sort((a, b) => (map[a]?.updatedAt || 0) - (map[b]?.updatedAt || 0))
+                    .slice(0, keys.length - MAX_SAVED_PROGRESS)
+                    .forEach((k) => delete map[k]);
+            }
+        }
+        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(map));
+    } catch {
+        // ignore storage quota/privacy errors
+    }
+}
+
+function removeSavedProgress(id: number) {
+    if (typeof window === 'undefined' || !id) return;
+    try {
+        const map = readSavedProgress();
+        if (String(id) in map) {
+            delete map[String(id)];
+            localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(map));
+        }
+    } catch {
+        // ignore
+    }
+}
+
+function formatCountdown(seconds: number): string {
+    const clamped = Math.max(0, Math.ceil(seconds));
+    const m = Math.floor(clamped / 60);
+    const s = String(clamped % 60).padStart(2, '0');
+    return `${m}:${s}`;
+}
 
 export const RadioPlay = () => {
     const {
@@ -37,7 +98,24 @@ export const RadioPlay = () => {
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
     const [playbackRate, setPlaybackRate] = useState(1);
+    const [resumePrompt, setResumePrompt] = useState<{ id: number; time: number } | null>(null);
+    const [showSleepMenu, setShowSleepMenu] = useState(false);
+    const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null);
+    const [sleepEndOfTrack, setSleepEndOfTrack] = useState(false);
+    const [sleepRemaining, setSleepRemaining] = useState(0);
     const isSeekingRef = useRef(false);
+    const lastSavedAtRef = useRef(0);
+    const sleepEndOfTrackRef = useRef(false);
+    const sleepMenuRef = useRef<HTMLDivElement | null>(null);
+    const channelRef = useRef(channel);
+
+    useEffect(() => {
+        channelRef.current = channel;
+    }, [channel]);
+
+    useEffect(() => {
+        sleepEndOfTrackRef.current = sleepEndOfTrack;
+    }, [sleepEndOfTrack]);
 
     const formatTime = (time: number) => {
         if (isNaN(time) || !isFinite(time)) return '00:00';
@@ -53,27 +131,137 @@ export const RadioPlay = () => {
 
     const audio = globalAudio.audio;
 
+    // Check saved resume position whenever the active recording changes
+    useEffect(() => {
+        if (channel.type !== 'recording' || !channel.id) {
+            setResumePrompt(null);
+            return;
+        }
+        const saved = readSavedProgress()[String(channel.id)];
+        if (saved && saved.time > 10) {
+            const valid = !saved.duration || saved.time < saved.duration - 15;
+            if (valid && audio.currentTime < 8) {
+                setResumePrompt({ id: channel.id, time: saved.time });
+                return;
+            }
+        }
+        setResumePrompt(null);
+    }, [channel.id, channel.type, audio]);
+
+    // Close sleep menu on outside click
+    useEffect(() => {
+        if (!showSleepMenu) return;
+        const onClick = (e: MouseEvent) => {
+            if (sleepMenuRef.current && !sleepMenuRef.current.contains(e.target as Node)) {
+                setShowSleepMenu(false);
+            }
+        };
+        document.addEventListener('mousedown', onClick);
+        return () => document.removeEventListener('mousedown', onClick);
+    }, [showSleepMenu]);
+
+    // Sleep timer countdown
+    useEffect(() => {
+        if (!sleepEndsAt) {
+            setSleepRemaining(0);
+            return;
+        }
+
+        const tick = () => {
+            const remaining = (sleepEndsAt - Date.now()) / 1000;
+            if (remaining <= 0) {
+                audio.pause();
+                setSleepEndsAt(null);
+                setSleepRemaining(0);
+                toast.info('Sleep timer selesai — audio dijeda.');
+                return;
+            }
+            setSleepRemaining(remaining);
+        };
+
+        tick();
+        const interval = window.setInterval(tick, 1000);
+        return () => window.clearInterval(interval);
+    }, [sleepEndsAt, audio]);
+
+    // Save progress when closing/backgrounding page
+    useEffect(() => {
+        const persist = () => {
+            const cur = channelRef.current;
+            if (cur?.type === 'recording' && cur.id && audio.currentTime > 10) {
+                writeSavedProgress(
+                    cur.id,
+                    audio.currentTime,
+                    isFinite(audio.duration) ? audio.duration : 0,
+                );
+            }
+        };
+        window.addEventListener('pagehide', persist);
+        return () => window.removeEventListener('pagehide', persist);
+    }, [audio]);
+
     useEffect(() => {
         const handlePlay = () => setPause(false);
         const handlePlaying = () => {
             setIsLoading(false);
             setPause(false);
         };
-        const handlePause = () => setPause(true);
+        const handlePause = () => {
+            setPause(true);
+            if (channel.type === 'recording' && channel.id && audio.currentTime > 10) {
+                writeSavedProgress(
+                    channel.id,
+                    audio.currentTime,
+                    isFinite(audio.duration) ? audio.duration : 0,
+                );
+            }
+        };
         const handleWaiting = () => setIsLoading(true);
         const handleCanPlay = () => setIsLoading(false);
         const handleError = () => setErrors(true);
         const handleEnded = () => {
+            if (channel.type === 'recording' && channel.id) {
+                removeSavedProgress(channel.id);
+                setResumePrompt(null);
+            }
+            if (sleepEndOfTrackRef.current) {
+                setSleepEndOfTrack(false);
+                toast.info('Sleep timer selesai di akhir rekaman.');
+                return;
+            }
             if (hasNext) playNext();
         };
         const handleTimeUpdate = () => {
             if (!isSeekingRef.current) {
                 setCurrentTime(audio.currentTime);
             }
+            if (channel.type === 'recording' && channel.id) {
+                const now = Date.now();
+                if (now - lastSavedAtRef.current >= 4000) {
+                    lastSavedAtRef.current = now;
+                    const dur = isFinite(audio.duration) ? audio.duration : 0;
+                    writeSavedProgress(channel.id, audio.currentTime, dur);
+                }
+                if (audio.currentTime >= 15) {
+                    setResumePrompt((prev) =>
+                        prev && prev.id === channel.id ? null : prev,
+                    );
+                }
+            }
         };
         const handleLoadedMetadata = () => {
-            setDuration(audio.duration === Infinity ? 0 : audio.duration);
+            const dur = audio.duration === Infinity ? 0 : audio.duration;
+            setDuration(dur);
             audio.playbackRate = playbackRate;
+            if (channel.type === 'recording' && channel.id && dur > 0) {
+                const saved = readSavedProgress()[String(channel.id)];
+                if (saved && saved.time > 10 && saved.time < dur - 15 && audio.currentTime < 8) {
+                    setResumePrompt({ id: channel.id, time: saved.time });
+                } else if (saved && saved.time >= dur - 15) {
+                    removeSavedProgress(channel.id);
+                    setResumePrompt(null);
+                }
+            }
         };
 
         audio.addEventListener('play', handlePlay);
@@ -118,6 +306,50 @@ export const RadioPlay = () => {
     const handleStop = () => {
         setChannelPlay();
         setShowPlaylist(false);
+        setShowSleepMenu(false);
+        setSleepEndsAt(null);
+        setSleepEndOfTrack(false);
+        setResumePrompt(null);
+    };
+
+    const handleResumeFromSaved = () => {
+        if (!resumePrompt) return;
+        try {
+            audio.currentTime = resumePrompt.time;
+            setCurrentTime(resumePrompt.time);
+            if (audio.paused) {
+                audio.play().catch((e) => console.error(e));
+            }
+        } catch (err) {
+            console.error('Resume seek failed:', err);
+        }
+        setResumePrompt(null);
+    };
+
+    const handleDismissResume = () => {
+        if (resumePrompt) removeSavedProgress(resumePrompt.id);
+        setResumePrompt(null);
+    };
+
+    const startSleepMinutes = (minutes: number) => {
+        setSleepEndOfTrack(false);
+        setSleepEndsAt(Date.now() + minutes * 60 * 1000);
+        setShowSleepMenu(false);
+        toast.success(`Sleep timer diatur ${minutes} menit.`);
+    };
+
+    const startSleepEndOfTrack = () => {
+        setSleepEndsAt(null);
+        setSleepEndOfTrack(true);
+        setShowSleepMenu(false);
+        toast.success('Audio akan berhenti di akhir rekaman.');
+    };
+
+    const cancelSleepTimer = () => {
+        setSleepEndsAt(null);
+        setSleepEndOfTrack(false);
+        setShowSleepMenu(false);
+        toast.info('Sleep timer dibatalkan.');
     };
 
     const handleRetry = () => {
@@ -428,10 +660,98 @@ export const RadioPlay = () => {
                                         >
                                             <Square className="size-3.5 fill-current" />
                                         </button>
+
+                                        {/* Sleep Timer Control */}
+                                        <div ref={sleepMenuRef} className="relative">
+                                            <button
+                                                type="button"
+                                                aria-label="Sleep timer"
+                                                aria-expanded={showSleepMenu}
+                                                onClick={() => setShowSleepMenu((v) => !v)}
+                                                className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[10px] font-bold transition-colors ${
+                                                    sleepEndsAt || sleepEndOfTrack
+                                                        ? 'border-gold bg-gold/15 text-gold'
+                                                        : 'border-brand-deep-foreground/15 bg-brand-deep-foreground/10 text-brand-deep-foreground/80 hover:border-gold/60 hover:text-gold'
+                                                }`}
+                                            >
+                                                <Moon className="size-3.5" />
+                                                {sleepEndsAt ? (
+                                                    <span className="font-mono">
+                                                        {formatCountdown(sleepRemaining)}
+                                                    </span>
+                                                ) : sleepEndOfTrack ? (
+                                                    <span>Akhir</span>
+                                                ) : null}
+                                            </button>
+
+                                            {showSleepMenu && (
+                                                <div className="bg-brand-deep border-gold/40 text-brand-deep-foreground absolute right-0 bottom-10 z-50 w-44 rounded-xl border p-1.5 shadow-xl">
+                                                    <p className="text-gold px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase">
+                                                        Sleep Timer
+                                                    </p>
+                                                    {SLEEP_OPTIONS.map((mins) => (
+                                                        <button
+                                                            key={mins}
+                                                            type="button"
+                                                            onClick={() => startSleepMinutes(mins)}
+                                                            className="hover:bg-brand-deep-foreground/10 flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors"
+                                                        >
+                                                            <span>{mins} menit</span>
+                                                        </button>
+                                                    ))}
+                                                    {channel.type === 'recording' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={startSleepEndOfTrack}
+                                                            className={`hover:bg-brand-deep-foreground/10 flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                                                                sleepEndOfTrack ? 'text-gold' : ''
+                                                            }`}
+                                                        >
+                                                            <span>Akhir rekaman</span>
+                                                        </button>
+                                                    )}
+                                                    {(sleepEndsAt || sleepEndOfTrack) && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={cancelSleepTimer}
+                                                            className="border-brand-deep-foreground/15 mt-1 flex w-full cursor-pointer items-center justify-center rounded-lg border-t px-2.5 pt-2 pb-1 text-xs font-semibold text-red-300 transition-colors hover:text-red-200"
+                                                        >
+                                                            Matikan Timer
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
                                     </>
                                 )}
                             </div>
                         </div>
+
+                        {/* Resume saved position prompt */}
+                        {channel.type === 'recording' &&
+                            resumePrompt &&
+                            resumePrompt.id === channel.id && (
+                                <div className="border-gold/35 bg-gold/10 mt-2 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
+                                    <button
+                                        type="button"
+                                        onClick={handleResumeFromSaved}
+                                        className="text-gold inline-flex cursor-pointer items-center gap-1.5 font-semibold hover:underline"
+                                    >
+                                        <RotateCcw className="size-3.5 shrink-0" />
+                                        <span>
+                                            Lanjutkan dari {formatTime(resumePrompt.time)}
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        aria-label="Abaikan posisi terakhir"
+                                        onClick={handleDismissResume}
+                                        className="text-brand-deep-foreground/70 hover:text-brand-deep-foreground inline-flex size-5 cursor-pointer items-center justify-center rounded-full"
+                                    >
+                                        <X className="size-3.5" />
+                                    </button>
+                                </div>
+                            )}
 
                         {/* Recording Progress */}
                         {channel.type === 'recording' && (

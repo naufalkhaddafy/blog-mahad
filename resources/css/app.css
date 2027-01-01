@@ -182,14 +182,14 @@
 /* Editorial article typography */
 .article-prose {
     color: var(--foreground);
-    font-size: 1.0625rem;
+    font-size: calc(1.0625rem * var(--article-scale, 1));
     line-height: 1.85;
     word-break: break-word;
 }
 
 @media (min-width: 1024px) {
     .article-prose {
-        font-size: 1.125rem;
+        font-size: calc(1.125rem * var(--article-scale, 1));
         line-height: 1.88;
     }
 }
@@ -212,9 +212,9 @@
 }
 
 .article-prose h1 { font-size: 1.875rem; }
-.article-prose h2 { font-size: 1.5rem; }
-.article-prose h3 { font-size: 1.25rem; }
-.article-prose h4 { font-size: 1.125rem; }
+.article-prose h2 { font-size: 1.5rem; scroll-margin-top: 5.5rem; }
+.article-prose h3 { font-size: 1.25rem; scroll-margin-top: 5.5rem; }
+.article-prose h4 { font-size: 1.125rem; scroll-margin-top: 5.5rem; }
 
 .article-prose a {
     color: var(--primary);

@@ -4,7 +4,6 @@ import { Container } from '@/components/Container';
 import useRadio, { channelParams } from '@/hooks/useRadio';
 import BlogLayout from '@/layouts/BlogLayout';
 import { BreadcrumbItem } from '@/types';
-// @ts-ignore
 import { Head } from '@inertiajs/react';
 import { ArrowUpRight, CheckCheck, Headphones, Play, Radio, Share2 } from 'lucide-react';
 import { useState } from 'react';

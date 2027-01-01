@@ -1,8 +1,7 @@
 import { PostProps } from '@/pages/Posts/Partials/Type';
 import { usePage } from '@inertiajs/react';
-import { Check, Link as LinkIcon } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { Check, Link as LinkIcon, Share2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import {
     FacebookIcon,
     FacebookShareButton,
@@ -13,6 +12,7 @@ import {
     WhatsappShareButton,
     XIcon,
 } from 'react-share';
+import { toast } from 'sonner';
 
 const SocialMediaShare = ({ post }: { post: PostProps }) => {
     const { props } = usePage<{ meta?: { url?: string }; ziggy?: { location?: string } }>();
@@ -21,6 +21,11 @@ const SocialMediaShare = ({ post }: { post: PostProps }) => {
         props.ziggy?.location ||
         (typeof window !== 'undefined' ? window.location.href : '');
     const [copied, setCopied] = useState(false);
+    const [canNativeShare, setCanNativeShare] = useState(false);
+
+    useEffect(() => {
+        setCanNativeShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+    }, []);
 
     const copyLink = () => {
         if (!shareUrl || typeof navigator === 'undefined') return;
@@ -30,8 +35,29 @@ const SocialMediaShare = ({ post }: { post: PostProps }) => {
         setTimeout(() => setCopied(false), 2500);
     };
 
+    const nativeShare = async () => {
+        if (!shareUrl || !canNativeShare) return;
+        try {
+            await navigator.share({ title: post.title, url: shareUrl });
+        } catch {
+            // User canceled
+        }
+    };
+
     return (
         <div className="flex flex-wrap items-center gap-2">
+            {canNativeShare && (
+                <button
+                    type="button"
+                    aria-label="Bagikan melalui perangkat"
+                    onClick={nativeShare}
+                    className="border-border bg-card text-foreground hover:border-primary hover:text-primary inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors"
+                >
+                    <Share2 className="size-3.5" />
+                    <span>Bagikan</span>
+                </button>
+            )}
+
             <TelegramShareButton url={shareUrl} title={post.title}>
                 <TelegramIcon className="size-8 rounded-md transition-opacity hover:opacity-85" />
             </TelegramShareButton>

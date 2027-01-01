@@ -19,17 +19,36 @@ import {
     BookmarkPlus,
     CalendarDays,
     ChartLine,
+    ChevronDown,
     CircleUserRound,
     Clock,
+    List,
     Share2,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 const FONT_SCALES = [
-    { key: 'sm', label: 'A-', size: '0.975rem' },
-    { key: 'md', label: 'A', size: '1.0625rem' },
-    { key: 'lg', label: 'A+', size: '1.2rem' },
+    { key: 'sm', label: 'A-', scale: 0.92 },
+    { key: 'md', label: 'A', scale: 1 },
+    { key: 'lg', label: 'A+', scale: 1.14 },
 ] as const;
+
+interface TocItem {
+    id: string;
+    text: string;
+    level: 2 | 3;
+}
+
+function slugifyHeading(text: string): string {
+    return text
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s-]/g, '')
+        .trim()
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-');
+}
 
 interface ShowProps {
     post: PostProps;
@@ -48,10 +67,54 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
         props.ziggy?.location ||
         (typeof window !== 'undefined' ? window.location.href : '');
     const articleRef = useRef<HTMLElement | null>(null);
+    const articleContentRef = useRef<HTMLDivElement | null>(null);
     const { completion, progress } = useScroll(articleRef);
     const isBookmarked = bookmarks.some((item) => item.slug === post.slug);
     const readingMinutes = estimateReadingTime(post.description);
     const [fontScaleIdx, setFontScaleIdx] = useState(1);
+    const [tocItems, setTocItems] = useState<TocItem[]>([]);
+    const [tocOpen, setTocOpen] = useState(true);
+
+    useEffect(() => {
+        const container = articleContentRef.current;
+        if (!container) {
+            setTocItems([]);
+            return;
+        }
+
+        const headings = Array.from(container.querySelectorAll('h2, h3')) as HTMLElement[];
+        const seen = new Map<string, number>();
+        const items: TocItem[] = [];
+
+        headings.forEach((heading, idx) => {
+            const text = (heading.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!text) return;
+
+            let id = heading.id.trim();
+            if (!id) {
+                const base = slugifyHeading(text) || `bagian-${idx + 1}`;
+                const count = seen.get(base) ?? 0;
+                seen.set(base, count + 1);
+                id = count === 0 ? base : `${base}-${count + 1}`;
+                heading.id = id;
+            } else {
+                const count = seen.get(id) ?? 0;
+                seen.set(id, count + 1);
+                if (count > 0) {
+                    id = `${id}-${count + 1}`;
+                    heading.id = id;
+                }
+            }
+
+            items.push({
+                id,
+                text,
+                level: heading.tagName === 'H3' ? 3 : 2,
+            });
+        });
+
+        setTocItems(items);
+    }, [post.slug, post.description]);
 
     useEffect(() => {
         try {
@@ -213,6 +276,8 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                             <img
                                 src={post.imageSrc}
                                 alt={post.title}
+                                decoding="async"
+                                fetchPriority="high"
                                 className="h-auto w-full rounded-xl object-cover"
                             />
                         </figure>
@@ -221,9 +286,61 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
 
                 <Container className="mt-8 max-w-3xl lg:mt-10">
                     <div className="mx-auto max-w-[65ch]">
+                        {tocItems.length >= 2 && (
+                            <nav
+                                aria-label="Daftar isi artikel"
+                                className="border-border bg-card mb-8 rounded-2xl border p-4 sm:p-5"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setTocOpen((open) => !open)}
+                                    aria-expanded={tocOpen}
+                                    className="text-foreground flex w-full cursor-pointer items-center justify-between gap-3 text-left text-sm font-bold"
+                                >
+                                    <span className="inline-flex items-center gap-2">
+                                        <List className="text-gold-strong size-4" />
+                                        <span>Daftar Isi</span>
+                                        <span className="text-muted-foreground font-mono text-xs font-medium">
+                                            ({tocItems.length})
+                                        </span>
+                                    </span>
+                                    <ChevronDown
+                                        className={`text-muted-foreground size-4 transition-transform duration-200 ${
+                                            tocOpen ? 'rotate-180' : ''
+                                        }`}
+                                    />
+                                </button>
+                                <div className="kis-collapse" data-open={tocOpen ? 'true' : 'false'}>
+                                    <div className="kis-collapse-inner">
+                                        <ol className="border-border mt-3 space-y-1.5 border-t pt-3 text-sm">
+                                            {tocItems.map((item) => (
+                                                <li
+                                                    key={item.id}
+                                                    className={item.level === 3 ? 'pl-4' : ''}
+                                                >
+                                                    <a
+                                                        href={`#${item.id}`}
+                                                        className="text-muted-foreground hover:text-primary inline-flex items-baseline gap-2 leading-snug transition-colors"
+                                                    >
+                                                        <span className="bg-gold/70 mt-1.5 inline-block size-1.5 shrink-0 rounded-full" />
+                                                        <span>{item.text}</span>
+                                                    </a>
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    </div>
+                                </div>
+                            </nav>
+                        )}
+
                         <div
+                            ref={articleContentRef}
                             dangerouslySetInnerHTML={{ __html: post.description }}
-                            style={{ fontSize: FONT_SCALES[fontScaleIdx].size }}
+                            style={
+                                {
+                                    '--article-scale': FONT_SCALES[fontScaleIdx].scale,
+                                } as CSSProperties
+                            }
                             className="article-prose overflow-hidden transition-[font-size] duration-150"
                         />
 

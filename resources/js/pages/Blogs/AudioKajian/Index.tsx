@@ -2,13 +2,12 @@ import { EqualizerBars } from '@/components/blog/EqualizerBars';
 import { Container } from '@/components/Container';
 import { Skeleton } from '@/components/ui/skeleton';
 import useRadio from '@/hooks/useRadio';
-import { parseRecordingTitle } from '@/lib/format';
+import { extractSpeaker, parseRecordingTitle } from '@/lib/format';
 import BlogLayout from '@/layouts/BlogLayout';
 import { BreadcrumbItem } from '@/types';
-// @ts-ignore
 import { Head, router } from '@inertiajs/react';
-import { ChevronDown, Download, Mic, Play, Search, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Download, Mic, Play, Search, UserRound, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Beranda', href: '/' },
@@ -42,13 +41,48 @@ function formatFileSize(bytes: number): string {
 const Index = ({ recordings, search }: IndexProps) => {
     const { setPlaylist, channel } = useRadio();
     const [searchQuery, setSearchQuery] = useState(search || '');
+    const [selectedSpeaker, setSelectedSpeaker] = useState<string>('all');
     const [collapsedYears, setCollapsedYears] = useState<Record<string, boolean>>({});
     const [isSearching, setIsSearching] = useState(false);
     const isFirstRender = useRef(true);
 
-    const years = Object.keys(recordings).sort((a, b) => Number(b) - Number(a));
-    const totalRecordings = years.reduce((sum, year) => sum + recordings[year].length, 0);
-    const allRecordings = years.flatMap((year) => recordings[year]);
+    const rawYears = useMemo(
+        () => Object.keys(recordings).sort((a, b) => Number(b) - Number(a)),
+        [recordings],
+    );
+    const rawAllRecordings = useMemo(
+        () => rawYears.flatMap((year) => recordings[year]),
+        [rawYears, recordings],
+    );
+
+    const speakerMap = useMemo(() => {
+        const counts = new Map<string, number>();
+        rawAllRecordings.forEach((rec) => {
+            const speaker = extractSpeaker(rec.title);
+            if (speaker) {
+                counts.set(speaker, (counts.get(speaker) || 0) + 1);
+            }
+        });
+        return Array.from(counts.entries())
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'id'))
+            .map(([name, count]) => ({ name, count }));
+    }, [rawAllRecordings]);
+
+    const filteredRecordings = useMemo(() => {
+        if (selectedSpeaker === 'all') return recordings;
+        const next: Record<string, Recording[]> = {};
+        rawYears.forEach((year) => {
+            const items = recordings[year].filter(
+                (rec) => extractSpeaker(rec.title) === selectedSpeaker,
+            );
+            if (items.length > 0) next[year] = items;
+        });
+        return next;
+    }, [recordings, rawYears, selectedSpeaker]);
+
+    const years = Object.keys(filteredRecordings).sort((a, b) => Number(b) - Number(a));
+    const totalRecordings = years.reduce((sum, year) => sum + filteredRecordings[year].length, 0);
+    const allRecordings = years.flatMap((year) => filteredRecordings[year]);
 
     const buildPlaylist = () =>
         allRecordings.map((rec) => ({
@@ -127,7 +161,8 @@ const Index = ({ recordings, search }: IndexProps) => {
                             </h1>
                             <p className="text-muted-foreground mt-2 text-sm lg:text-base">
                                 {totalRecordings} rekaman audio kajian ilmiah siap disimak dan
-                                diunduh.
+                                diunduh
+                                {selectedSpeaker !== 'all' ? ` · ${selectedSpeaker}` : ''}.
                             </p>
                         </div>
 
@@ -152,6 +187,49 @@ const Index = ({ recordings, search }: IndexProps) => {
                             )}
                         </div>
                     </div>
+
+                    {/* Auto-grouped Ustadz filter chips */}
+                    {speakerMap.length > 0 && (
+                        <div
+                            role="group"
+                            aria-label="Filter berdasarkan pemateri"
+                            className="custom-scrollbar mt-5 flex gap-2 overflow-x-auto pb-1.5"
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setSelectedSpeaker('all')}
+                                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                                    selectedSpeaker === 'all'
+                                        ? 'border-primary bg-primary text-primary-foreground'
+                                        : 'border-border bg-card text-foreground hover:border-primary/50 hover:text-primary'
+                                }`}
+                            >
+                                <span>Semua Pemateri</span>
+                                <span className="opacity-75">({rawAllRecordings.length})</span>
+                            </button>
+                            {speakerMap.map((sp) => {
+                                const active = selectedSpeaker === sp.name;
+                                return (
+                                    <button
+                                        key={sp.name}
+                                        type="button"
+                                        onClick={() =>
+                                            setSelectedSpeaker(active ? 'all' : sp.name)
+                                        }
+                                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                                            active
+                                                ? 'border-gold bg-gold text-gold-foreground'
+                                                : 'border-border bg-card text-foreground hover:border-gold/60 hover:text-gold-strong'
+                                        }`}
+                                    >
+                                        <UserRound className="size-3.5 shrink-0 opacity-80" />
+                                        <span>{sp.name}</span>
+                                        <span className="opacity-75">({sp.count})</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
                 </Container>
             </section>
 
@@ -191,7 +269,7 @@ const Index = ({ recordings, search }: IndexProps) => {
                                                 Tahun {year}
                                             </h2>
                                             <span className="bg-secondary text-secondary-foreground rounded-full px-3 py-0.5 text-xs font-semibold">
-                                                {recordings[year].length} audio
+                                                {filteredRecordings[year].length} audio
                                             </span>
                                             <ChevronDown
                                                 className={`text-muted-foreground ml-auto size-5 transition-transform duration-200 ${
@@ -203,9 +281,12 @@ const Index = ({ recordings, search }: IndexProps) => {
                                         <div className="kis-collapse" data-open={!isCollapsed}>
                                             <div className="kis-collapse-inner">
                                                 <div className="mt-4 space-y-2.5 pb-1">
-                                                {recordings[year].map((rec) => {
+                                                {filteredRecordings[year].map((rec) => {
                                                     const playing = isCurrentlyPlaying(rec);
                                                     const parsed = parseRecordingTitle(rec.title);
+                                                    const displaySpeaker =
+                                                        parsed.speaker ||
+                                                        extractSpeaker(rec.title);
 
                                                     return (
                                                         <div
@@ -252,9 +333,9 @@ const Index = ({ recordings, search }: IndexProps) => {
                                                                     >
                                                                         {parsed.headline}
                                                                     </h3>
-                                                                    {parsed.speaker && (
+                                                                    {displaySpeaker && (
                                                                         <p className="text-primary mt-0.5 truncate text-xs font-medium">
-                                                                            {parsed.speaker}
+                                                                            {displaySpeaker}
                                                                         </p>
                                                                     )}
                                                                     <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
@@ -309,17 +390,20 @@ const Index = ({ recordings, search }: IndexProps) => {
                                 Belum ada rekaman
                             </h3>
                             <p className="text-muted-foreground mx-auto mt-1.5 max-w-sm text-sm">
-                                {searchQuery
-                                    ? 'Tidak ditemukan audio dengan kata kunci tersebut. Coba kata kunci lain.'
+                                {searchQuery || selectedSpeaker !== 'all'
+                                    ? 'Tidak ditemukan audio dengan filter tersebut. Coba ubah kata kunci atau pemateri.'
                                     : 'Koleksi audio kajian akan muncul di sini setelah rekaman diunggah.'}
                             </p>
-                            {searchQuery && (
+                            {(searchQuery || selectedSpeaker !== 'all') && (
                                 <button
                                     type="button"
-                                    onClick={() => setSearchQuery('')}
+                                    onClick={() => {
+                                        setSearchQuery('');
+                                        setSelectedSpeaker('all');
+                                    }}
                                     className="bg-primary text-primary-foreground hover:bg-primary/90 mt-5 cursor-pointer rounded-full px-5 py-2 text-sm font-semibold transition-colors"
                                 >
-                                    Reset Pencarian
+                                    Reset Filter
                                 </button>
                             )}
                         </div>

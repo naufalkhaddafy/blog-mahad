@@ -1,0 +1,20 @@
+# Kajian Islam Sangatta
+
+> Media belajar Islam ilmiah di Kota Sangatta untuk memperdalam pemahaman Al-Qur'an dan As-Sunnah sesuai pemahaman Salafush Shalih.
+
+## Halaman Utama
+- [Beranda](https://kajianislamsangatta.com/): Ringkasan jadwal kajian, artikel terbaru, tanya jawab, poster dakwah, radio online, dan rekaman kajian.
+- [Belajar Islam](https://kajianislamsangatta.com/belajar-islam): Indeks artikel, info taklim, info dauroh, tanya jawab, poster, dan e-book.
+- [Info Taklim](https://kajianislamsangatta.com/belajar-islam?category=info-taklim): Jadwal kajian Islam ilmiah di Kota Sangatta.
+- [Info Dauroh](https://kajianislamsangatta.com/belajar-islam?category=info-dauroh): Informasi dauroh dan kajian tematik.
+- [Audio Kajian](https://kajianislamsangatta.com/audio): Arsip rekaman audio kajian yang dapat diputar langsung atau diunduh.
+- [Radio Online](https://kajianislamsangatta.com/radio-online): Siaran langsung Radio Islam Sangatta (multi-channel).
+- [Al-Qur'an Digital](https://kajianislamsangatta.com/al-quran): Al-Qur'an digital dengan terjemahan bahasa Indonesia dan audio murottal tanpa iklan.
+
+## Feeds & Discovery
+- [Sitemap Index](https://kajianislamsangatta.com/sitemap.xml)
+- [RSS Feed Artikel](https://kajianislamsangatta.com/feed.xml)
+
+## Kontak & Kanal Resmi
+- Telegram: https://t.me/kajianislamsangatta
+- Instagram: https://www.instagram.com/galeripostersangatta

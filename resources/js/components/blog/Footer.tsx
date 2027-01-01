@@ -1,6 +1,5 @@
 import { asset } from '@/lib/utils';
 import useRadio from '@/hooks/useRadio';
-// @ts-ignore
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowUpRight, Instagram, MapPin, Send } from 'lucide-react';
 import { Container } from '../Container';

@@ -2,7 +2,6 @@ import { useAppearance } from '@/hooks/use-appearance';
 import useBookmark from '@/hooks/useBookmark';
 import useRadio from '@/hooks/useRadio';
 import { asset, getLimitTextContent } from '@/lib/utils';
-// @ts-ignore
 import { Link, usePage } from '@inertiajs/react';
 import {
     Bookmark,
@@ -130,15 +129,9 @@ export const Navbar = () => {
                                 className="h-full w-full object-contain"
                             />
                         </span>
-                        <div className="flex min-w-0 flex-col leading-tight">
-                            <span className="font-heading text-foreground truncate text-sm font-bold tracking-tight sm:text-base lg:text-[17px]">
-                                Kajian Islam
-                            </span>
-                            <span className="text-gold-strong flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.26em] uppercase">
-                                <span className="bg-gold h-px w-2.5" aria-hidden="true" />
-                                Sangatta
-                            </span>
-                        </div>
+                        <span className="font-heading text-foreground truncate text-sm font-bold tracking-tight whitespace-nowrap sm:text-base lg:text-[17px]">
+                            Kajian Islam <span className="text-gold-strong">Sangatta</span>
+                        </span>
                     </Link>
                 </div>
 

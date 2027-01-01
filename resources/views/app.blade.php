@@ -8,6 +8,7 @@
     <link rel="icon" href="{{ asset('assets/logo-kis-new.png') }}" type="image/png">
     <link rel="apple-touch-icon" href="{{ asset('assets/logo-kis-share-new.png') }}">
     <link rel="manifest" href="/manifest.json">
+    <link rel="alternate" type="application/rss+xml" title="Kajian Islam Sangatta RSS Feed" href="{{ url('/feed.xml') }}">
     <meta name="theme-color" content="#06331e">
     @php
         $isPublicView = str_starts_with($page['component'] ?? '', 'Blogs/') || ($page['component'] ?? '') === 'Error';
@@ -88,6 +89,40 @@
                 $articleSchema['articleSection'] = $meta->category;
             }
             $jsonLdGraph[] = $articleSchema;
+
+            $breadcrumbItems = [
+                [
+                    "\x40type" => 'ListItem',
+                    'position' => 1,
+                    'name' => 'Beranda',
+                    'item' => url('/'),
+                ],
+                [
+                    "\x40type" => 'ListItem',
+                    'position' => 2,
+                    'name' => 'Belajar Islam',
+                    'item' => url('/belajar-islam'),
+                ],
+            ];
+            $nextPos = 3;
+            if (!empty($meta->category) && !empty($meta->category_slug)) {
+                $breadcrumbItems[] = [
+                    "\x40type" => 'ListItem',
+                    'position' => $nextPos++,
+                    'name' => $meta->category,
+                    'item' => url('/belajar-islam?category=' . $meta->category_slug),
+                ];
+            }
+            $breadcrumbItems[] = [
+                "\x40type" => 'ListItem',
+                'position' => $nextPos,
+                'name' => $title,
+                'item' => $url,
+            ];
+            $jsonLdGraph[] = [
+                "\x40type" => 'BreadcrumbList',
+                'itemListElement' => $breadcrumbItems,
+            ];
         }
 
         $jsonLdPayload = [

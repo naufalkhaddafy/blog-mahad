@@ -32,7 +32,7 @@ class PostSingleResource extends JsonResource
             "title" => $this->title,
             "description" => $this->description,
             "image" =>  $this->image,
-            "imageSrc" =>  $this->image ? asset(Storage::url($this->image))  : 'https://placehold.co/1280x720/000000/FFFFFF/?font=source-sans-pro&text=' . $this->title,
+            "imageSrc" =>  $this->image ? asset(Storage::url($this->image))  : asset('assets/kis-article-fallback.png'),
             "slug" => $this->slug,
             "views" => $this->views,
             "status" => $this->status,

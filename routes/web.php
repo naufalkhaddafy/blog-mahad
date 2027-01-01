@@ -7,6 +7,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FeedController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\RadioController;
 use App\Http\Controllers\RecordingController;
@@ -38,7 +39,10 @@ Route::get('/stream-recording/{recording}', [RecordingController::class, 'stream
 Route::get('/sitemap.xml', [SitemapController::class, 'index']);
 Route::get('/sitemap-pages.xml', [SitemapController::class, 'pages']);
 Route::get('/sitemap-posts.xml', [SitemapController::class, 'posts']);
-Route::get('/api/search', [BlogController::class, 'search'])->name('api.search');
+Route::get('/feed.xml', [FeedController::class, 'index'])->name('feed');
+Route::get('/api/search', [BlogController::class, 'search'])
+    ->middleware('throttle:60,1')
+    ->name('api.search');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

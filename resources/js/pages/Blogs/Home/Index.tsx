@@ -1,16 +1,16 @@
 import { EqualizerBars } from '@/components/blog/EqualizerBars';
 import { GoldDivider, SectionHeading } from '@/components/blog/GoldDivider';
 import { PosterLightbox } from '@/components/blog/PosterLightbox';
+import { PrayerTimesData, PrayerTimesStrip } from '@/components/blog/PrayerTimesStrip';
 import { QuranPromoModal } from '@/components/blog/QuranPromoModal';
 import { Container } from '@/components/Container';
 import useBookmark from '@/hooks/useBookmark';
 import useRadio from '@/hooks/useRadio';
-import { getHijriDate, parseIndoDate, parseRecordingTitle } from '@/lib/format';
+import { parseIndoDate, parseRecordingTitle } from '@/lib/format';
 import { asset, getLimitTextContent } from '@/lib/utils';
 import BlogLayout from '@/layouts/BlogLayout';
 import { BannerProps } from '@/pages/Banner/Index';
 import { PostProps } from '@/pages/Posts/Partials/Type';
-// @ts-ignore
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
@@ -30,7 +30,7 @@ import {
     Send,
     Sparkles,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Swiper as SwiperType } from 'swiper';
 import { Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -44,6 +44,7 @@ interface IndexProps {
     banner: BannerProps[];
     liveChannels: any[];
     recordings: any[];
+    prayerTimes?: PrayerTimesData | null;
 }
 
 const BookmarkIconBtn = ({ post }: { post: PostProps }) => {
@@ -113,16 +114,12 @@ const Index = ({
     banner,
     liveChannels = [],
     recordings = [],
+    prayerTimes = null,
 }: IndexProps) => {
     const { setChannelPlay, setPlaylist, channel: activeChannel, channelUpdates } = useRadio();
     const [selectedChannelIdx, setSelectedChannelIdx] = useState(0);
     const [activePoster, setActivePoster] = useState<PostProps | null>(null);
-    const [hijriToday, setHijriToday] = useState<string | null>(null);
     const posterSwiperRef = useRef<SwiperType | null>(null);
-
-    useEffect(() => {
-        setHijriToday(getHijriDate());
-    }, []);
 
     const safeChannels = (Array.isArray(liveChannels) ? liveChannels : []).map((ch) => {
         const update = channelUpdates[ch.id];
@@ -403,6 +400,9 @@ const Index = ({
                 </Container>
             </section>
 
+            {/* 1.5 JADWAL SHOLAT SANGATTA (WITA) */}
+            <PrayerTimesStrip prayerTimes={prayerTimes} />
+
             {/* 2. AGENDA & DAUROH — Visual 3-Col Cards */}
             {jadwalKajian.length > 0 && (
                 <section id="jadwal-kajian" className="border-border/70 border-t py-12 lg:py-16">
@@ -413,20 +413,12 @@ const Index = ({
                                 title="Jadwal Kajian Terdekat"
                                 subtitle="Ikuti majelis ilmu rutin dan dauroh ilmiah bersama para asatidz."
                             />
-                            <div className="flex flex-wrap items-center gap-2.5">
-                                {hijriToday && (
-                                    <span className="border-gold/35 bg-gold/10 text-gold-strong inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold">
-                                        <span className="bg-gold size-1.5 rotate-45" aria-hidden="true" />
-                                        {hijriToday}
-                                    </span>
-                                )}
-                                <Link
-                                    href="/belajar-islam?category=info-taklim"
-                                    className="border-border bg-card text-foreground hover:border-primary hover:text-primary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm"
-                                >
-                                    Semua Jadwal <ArrowRight className="size-4" />
-                                </Link>
-                            </div>
+                            <Link
+                                href="/belajar-islam?category=info-taklim"
+                                className="border-border bg-card text-foreground hover:border-primary hover:text-primary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm"
+                            >
+                                Semua Jadwal <ArrowRight className="size-4" />
+                            </Link>
                         </div>
 
                         <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">

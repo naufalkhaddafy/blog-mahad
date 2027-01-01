@@ -2,31 +2,38 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Spatie\Sitemap\SitemapGenerator;
-use Spatie\Sitemap\Tags\Url;
 use App\Models\Post;
+use App\Models\Recording;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\View;
 
 class SitemapController extends Controller
 {
+    private function latestUpdateDate(): Carbon
+    {
+        $latestPost = Post::where('status', 'publish')->max('updated_at');
+        $latestRecording = Recording::where('is_published', true)->max('updated_at');
+
+        $dates = collect([$latestPost, $latestRecording])
+            ->filter()
+            ->map(fn ($d) => Carbon::parse($d));
+
+        return $dates->isNotEmpty() ? $dates->max() : now();
+    }
+
     public function index()
     {
-        $fixedDate = Carbon::parse('2026-02-22');
+        $latestUpdate = $this->latestUpdateDate();
 
         return response()
             ->view('sitemap-index', [
-                'latestUpdate' => $fixedDate
+                'latestUpdate' => $latestUpdate,
             ])
             ->header('Content-Type', 'text/xml');
     }
 
     public function pages()
     {
-        // Fixed date to today to ensure stability for Google crawler
-        $fixedDate = Carbon::parse('2026-02-22');
+        $fixedDate = $this->latestUpdateDate();
 
         return response()
             ->view('sitemap-pages', compact('fixedDate'))
@@ -36,10 +43,11 @@ class SitemapController extends Controller
     public function posts()
     {
         $posts = Post::query()
+            ->where('status', 'publish')
             ->select('title', 'slug', 'updated_at', 'image', 'views')
             ->orderBy('updated_at', 'desc')
             ->get();
-        
+
         return response()
             ->view('sitemap-posts', compact('posts'))
             ->header('Content-Type', 'text/xml');

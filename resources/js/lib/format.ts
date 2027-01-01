@@ -62,6 +62,34 @@ export function parseIndoDate(value?: string | null) {
     return { day: '—', month: '', year: '', full: value };
 }
 
+export function extractSpeaker(rawTitle: string): string | null {
+    if (!rawTitle) return null;
+
+    const match = rawTitle.match(/(?:al[\s-]+)?ustadz\s+([^|\n]+)/i);
+    if (!match) return null;
+
+    let name = match[1]
+        // Stop before honorifics, locations, or trailing descriptors
+        .replace(
+            /\b(?:hafidzhahullah|hafizhahullah|hafidzahullah|hafizahullah|hafizhohullah|hafidhohullah|rahimahullah|rahimahuallah|lc\.?|m\.a\.?|m\.?\s*pd\.?|masjid|mesjid|studio|ponpes|ma['’]?had|musholla|mushola|indahnya)\b.*$/i,
+            '',
+        )
+        // Drop dangling dash suffixes like " - "
+        .replace(/\s*[-–—]\s*$/, '')
+        .replace(/^[\s.,:;–—-]+|[\s.,:;–—-]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    if (name.length < 3) return null;
+
+    // Normalize to clean Title Case (keep lowercase after apostrophe e.g. Mu'ti, Khuza'ah)
+    const titleCased = name
+        .toLowerCase()
+        .replace(/(^|[\s-])([a-z])/g, (_, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`);
+
+    return `Ustadz ${titleCased}`;
+}
+
 export function parseRecordingTitle(rawTitle: string) {
     if (!rawTitle) {
         return { headline: 'Rekaman Kajian', speaker: null as string | null, meta: null as string | null };

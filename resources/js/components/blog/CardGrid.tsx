@@ -16,6 +16,7 @@ export const CardGrid = ({ dataPost }: { dataPost: PostProps }) => {
                     alt={dataPost.title}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     loading="lazy"
+                    decoding="async"
                 />
             </div>
 
