@@ -255,11 +255,20 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git tag -a "$VERSION" -m "Release ${VERSION} (${BUMP}, ${SHORT_SHA})"
-          git push origin "$VERSION"
+          git fetch --tags --force
+          if git rev-parse -q --verify "refs/tags/${VERSION}" >/dev/null 2>&1; then
+            echo "Tag ${VERSION} already exists, skipping tag creation."
+          else
+            git tag -a "$VERSION" -m "Release ${VERSION} (${BUMP}, ${SHORT_SHA})"
+            git push origin "$VERSION"
+          fi
 
-          gh release create "$VERSION" \
-            --title "$VERSION" \
-            --generate-notes \
-            --notes-start-tag "$(git tag -l 'v[0-9]*' --sort=-v:refname | sed -n '2p' || true)" || \
-          gh release create "$VERSION" --title "$VERSION" --generate-notes
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "GitHub Release ${VERSION} already exists, skipping."
+          else
+            gh release create "$VERSION" \
+              --title "$VERSION" \
+              --generate-notes \
+              --notes-start-tag "$(git tag -l 'v[0-9]*' --sort=-v:refname | sed -n '2p' || true)" || \
+            gh release create "$VERSION" --title "$VERSION" --generate-notes
+          fi
