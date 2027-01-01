@@ -86,3 +86,96 @@ export function parseRecordingTitle(rawTitle: string) {
 
     return { headline, speaker, meta };
 }
+
+const HIJRI_MONTHS_ID = [
+    '',
+    'Muharram',
+    'Shafar',
+    "Rabi'ul Awal",
+    "Rabi'ul Akhir",
+    'Jumadil Awal',
+    'Jumadil Akhir',
+    'Rajab',
+    "Sya'ban",
+    'Ramadhan',
+    'Syawwal',
+    "Dzulqa'dah",
+    'Dzulhijjah',
+];
+
+const GREGORIAN_MONTHS_REGEX =
+    /\b(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|january|february|march|may|june|july|august|october|december)\b/i;
+
+function toHijriFallback(date: Date): string {
+    // Use WITA (Asia/Makassar, UTC+8) local date for Sangatta
+    const wita = new Date(date.getTime() + 8 * 60 * 60 * 1000);
+    let y = wita.getUTCFullYear();
+    let m = wita.getUTCMonth() + 1;
+    const d = wita.getUTCDate();
+
+    if (m < 3) {
+        y -= 1;
+        m += 12;
+    }
+
+    const a = Math.floor(y / 100);
+    const b = 2 - a + Math.floor(a / 4);
+    const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524;
+
+    let l = jd - 1948440 + 10632;
+    const n = Math.floor((l - 1) / 10631);
+    l = l - 10631 * n + 354;
+    const j =
+        Math.floor((10985 - l) / 5316) * Math.floor((50 * l) / 17719) +
+        Math.floor(l / 5670) * Math.floor((43 * l) / 15238);
+    l =
+        l -
+        Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) -
+        Math.floor(j / 16) * Math.floor((15238 * j) / 43) +
+        29;
+    const month = Math.floor((24 * l) / 709);
+    const day = l - Math.floor((709 * month) / 24);
+    const year = 30 * n + j - 30;
+
+    return `${day} ${HIJRI_MONTHS_ID[month] || ''} ${year} H`.replace(/\s+/g, ' ').trim();
+}
+
+export function getHijriDate(date: Date = new Date()): string {
+    const calendars = ['islamic-umalqura', 'islamic-civil', 'islamic'] as const;
+
+    for (const cal of calendars) {
+        try {
+            const formatter = new Intl.DateTimeFormat('id-ID', {
+                calendar: cal,
+                timeZone: 'Asia/Makassar',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            } as Intl.DateTimeFormatOptions);
+
+            const resolvedCal = formatter.resolvedOptions().calendar || '';
+            if (!resolvedCal.toLowerCase().includes('islamic')) continue;
+
+            const formatted = formatter.format(date);
+            if (!formatted || GREGORIAN_MONTHS_REGEX.test(formatted)) continue;
+
+            return formatted.replace(/\s*AH$/i, ' H').replace(/\s*H\s*H$/i, ' H');
+        } catch {
+            // Continue to next calendar / math fallback
+        }
+    }
+
+    return toHijriFallback(date);
+}
+
+export function estimateReadingTime(html?: string | null): number {
+    if (!html) return 1;
+    const text = html
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&[a-z#0-9]+;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (!text) return 1;
+    const words = text.split(' ').length;
+    return Math.max(1, Math.round(words / 200));
+}

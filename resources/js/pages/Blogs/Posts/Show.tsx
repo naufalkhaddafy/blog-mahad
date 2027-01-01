@@ -4,8 +4,10 @@ import { GoldDivider, SectionHeading } from '@/components/blog/GoldDivider';
 import SocialMediaShare from '@/components/blog/SocialMediaShare';
 import { Container } from '@/components/Container';
 import useBookmark from '@/hooks/useBookmark';
+import useRadio from '@/hooks/useRadio';
 import useScroll from '@/hooks/useScroll';
 import BlogLayout from '@/layouts/BlogLayout';
+import { estimateReadingTime } from '@/lib/format';
 import { getLimitTextContent } from '@/lib/utils';
 import { PostProps } from '@/pages/Posts/Partials/Type';
 import { BreadcrumbItem } from '@/types';
@@ -18,9 +20,16 @@ import {
     CalendarDays,
     ChartLine,
     CircleUserRound,
+    Clock,
     Share2,
 } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+const FONT_SCALES = [
+    { key: 'sm', label: 'A-', size: '0.975rem' },
+    { key: 'md', label: 'A', size: '1.0625rem' },
+    { key: 'lg', label: 'A+', size: '1.2rem' },
+] as const;
 
 interface ShowProps {
     post: PostProps;
@@ -31,6 +40,8 @@ interface ShowProps {
 
 export default function Show({ post, previousPost, nextPost, relevantPosts }: ShowProps) {
     const { bookmarks, addBookmark, removeBoomark } = useBookmark();
+    const { channel } = useRadio();
+    const hasPlayer = Boolean(channel.url || channel.file_path);
     const { props } = usePage<{ meta?: { url?: string }; ziggy?: { location?: string } }>();
     const shareUrl =
         props.meta?.url ||
@@ -39,6 +50,29 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
     const articleRef = useRef<HTMLElement | null>(null);
     const { completion, progress } = useScroll(articleRef);
     const isBookmarked = bookmarks.some((item) => item.slug === post.slug);
+    const readingMinutes = estimateReadingTime(post.description);
+    const [fontScaleIdx, setFontScaleIdx] = useState(1);
+
+    useEffect(() => {
+        try {
+            const saved = Number(localStorage.getItem('article-font-scale'));
+            if (saved >= 0 && saved < FONT_SCALES.length) setFontScaleIdx(saved);
+        } catch {
+            // ignore storage errors
+        }
+    }, []);
+
+    const changeFontScale = (delta: number) => {
+        setFontScaleIdx((prev) => {
+            const next = Math.min(FONT_SCALES.length - 1, Math.max(0, prev + delta));
+            try {
+                localStorage.setItem('article-font-scale', String(next));
+            } catch {
+                // ignore
+            }
+            return next;
+        });
+    };
 
     return (
         <>
@@ -56,6 +90,37 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                 <meta head-key="twitter:image" name="twitter:image" content={post.imageSrc} />
                 {shareUrl && <link head-key="canonical" rel="canonical" href={shareUrl} />}
             </Head>
+
+            {/* Floating Font-Size Control (opposite ScrollUp button) */}
+            <div
+                role="group"
+                aria-label="Ukuran teks artikel"
+                className={`border-border bg-card/90 fixed left-4 z-40 inline-flex items-center gap-0.5 rounded-full border p-1 shadow-md backdrop-blur-md transition-all duration-150 sm:left-6 ${
+                    hasPlayer ? 'bottom-28 sm:bottom-24' : 'bottom-5 sm:bottom-6'
+                }`}
+            >
+                <button
+                    type="button"
+                    aria-label="Perkecil huruf"
+                    disabled={fontScaleIdx === 0}
+                    onClick={() => changeFontScale(-1)}
+                    className="text-foreground hover:bg-secondary inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                    A-
+                </button>
+                <span className="text-gold-strong min-w-[1.5rem] text-center font-mono text-[10px] font-semibold">
+                    {FONT_SCALES[fontScaleIdx].label}
+                </span>
+                <button
+                    type="button"
+                    aria-label="Perbesar huruf"
+                    disabled={fontScaleIdx === FONT_SCALES.length - 1}
+                    onClick={() => changeFontScale(1)}
+                    className="text-foreground hover:bg-secondary inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                    A+
+                </button>
+            </div>
 
             {/* Reading progress */}
             <div
@@ -104,6 +169,10 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                             <span className="inline-flex items-center gap-1.5">
                                 <ChartLine className="size-4" />
                                 {post.views} dibaca
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <Clock className="size-4" />
+                                {readingMinutes} menit baca
                             </span>
                             <button
                                 type="button"
@@ -154,7 +223,8 @@ export default function Show({ post, previousPost, nextPost, relevantPosts }: Sh
                     <div className="mx-auto max-w-[65ch]">
                         <div
                             dangerouslySetInnerHTML={{ __html: post.description }}
-                            className="article-prose overflow-hidden"
+                            style={{ fontSize: FONT_SCALES[fontScaleIdx].size }}
+                            className="article-prose overflow-hidden transition-[font-size] duration-150"
                         />
 
                         <div className="border-border mt-10 flex flex-wrap items-center justify-between gap-4 border-y py-5">

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Container } from '../Container';
+import { EqualizerBars } from './EqualizerBars';
 
 export const RadioPlay = () => {
     const {
@@ -317,6 +318,10 @@ export const RadioPlay = () => {
 
                                 <div className="min-w-0 flex-1 overflow-hidden">
                                     <div className="flex items-center gap-2 text-[11px]">
+                                        <EqualizerBars
+                                            playing={!pause && !isLoading}
+                                            className="text-gold h-3 shrink-0"
+                                        />
                                         {channel.status === 'live' ? (
                                             <>
                                                 <span className="bg-gold text-gold-foreground shrink-0 rounded-sm px-1.5 py-0.5 text-[9px] leading-none font-bold uppercase">

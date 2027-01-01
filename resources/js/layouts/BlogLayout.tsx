@@ -1,3 +1,4 @@
+import { BlogToaster } from '@/components/blog/BlogToaster';
 import { ContentBottomFix } from '@/components/blog/ContentBottomFix';
 import { Footer } from '@/components/blog/Footer';
 import { Navbar } from '@/components/blog/Navbar';
@@ -34,6 +35,7 @@ const BlogLayout = ({
 
                     <Footer />
                     <ContentBottomFix />
+                    <BlogToaster />
                 </div>
             </RadioProvider>
         </BookmarkProvider>

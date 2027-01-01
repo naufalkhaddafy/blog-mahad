@@ -431,3 +431,93 @@
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
 }
+
+/* Subtle emerald-tinted shimmer skeleton (only used during active client fetches) */
+@keyframes kis-shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+.kis-skeleton {
+    background-image: linear-gradient(
+        90deg,
+        var(--secondary) 25%,
+        color-mix(in srgb, var(--primary) 10%, var(--secondary)) 50%,
+        var(--secondary) 75%
+    );
+    background-size: 200% 100%;
+    animation: kis-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Minimal 3-bar audio equalizer for actively playing streams/recordings */
+@keyframes kis-eq-bar {
+    0%,
+    100% {
+        transform: scaleY(0.32);
+    }
+    50% {
+        transform: scaleY(1);
+    }
+}
+
+.kis-eq-bar {
+    transform-origin: bottom center;
+    transform: scaleY(0.32);
+}
+
+.kis-eq-playing .kis-eq-bar:nth-child(1) {
+    animation: kis-eq-bar 0.85s ease-in-out infinite;
+}
+
+.kis-eq-playing .kis-eq-bar:nth-child(2) {
+    animation: kis-eq-bar 0.65s ease-in-out 0.15s infinite;
+}
+
+.kis-eq-playing .kis-eq-bar:nth-child(3) {
+    animation: kis-eq-bar 0.95s ease-in-out 0.3s infinite;
+}
+
+/* Editorial gold underline sweep for article headlines */
+.kis-editorial-title {
+    background-image: linear-gradient(var(--accent-gold), var(--accent-gold));
+    background-position: 0% 100%;
+    background-repeat: no-repeat;
+    background-size: 0% 2px;
+    transition: background-size 220ms ease-out, color 150ms ease-out;
+}
+
+.group:hover .kis-editorial-title {
+    background-size: 100% 2px;
+}
+
+/* Smooth CSS grid accordion for Audio Kajian yearly sections */
+.kis-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 240ms ease-out, opacity 200ms ease-out;
+}
+
+.kis-collapse[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.kis-collapse-inner {
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kis-skeleton,
+    .kis-eq-playing .kis-eq-bar {
+        animation: none;
+    }
+
+    .kis-collapse {
+        transition: none;
+    }
+}

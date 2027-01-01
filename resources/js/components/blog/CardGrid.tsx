@@ -54,7 +54,9 @@ export const CardGrid = ({ dataPost }: { dataPost: PostProps }) => {
                 </div>
 
                 <h3 className="font-heading text-foreground group-hover:text-primary mt-3 line-clamp-2 text-lg leading-snug font-bold transition-colors">
-                    {getLimitTextContent(dataPost.title, 100)}
+                    <span className="kis-editorial-title">
+                        {getLimitTextContent(dataPost.title, 100)}
+                    </span>
                 </h3>
 
                 <p className="text-muted-foreground mt-2 line-clamp-2 text-sm leading-relaxed">

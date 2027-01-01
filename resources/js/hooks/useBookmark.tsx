@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 export type BookmarkProps = {
     slug: string;
@@ -45,12 +46,17 @@ export const BookmarkProvider = ({ children }: { children: React.ReactNode }) =>
     const addBookmark = (newBookmark: BookmarkProps) => {
         setBookmarks((prev) => {
             if (prev.some((b) => b.slug === newBookmark.slug)) return prev;
+            toast.success('Disimpan ke daftar bacaan');
             return [...prev, newBookmark];
         });
     };
 
     const removeBoomark = (slug: string) => {
-        setBookmarks((prev) => prev.filter((bookmark) => bookmark.slug !== slug));
+        setBookmarks((prev) => {
+            if (!prev.some((b) => b.slug === slug)) return prev;
+            toast('Dihapus dari daftar bacaan');
+            return prev.filter((bookmark) => bookmark.slug !== slug);
+        });
     };
 
     return (

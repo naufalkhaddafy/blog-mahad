@@ -1,3 +1,4 @@
+import { EqualizerBars } from '@/components/blog/EqualizerBars';
 import { QuranPromoModal } from '@/components/blog/QuranPromoModal';
 import { Container } from '@/components/Container';
 import useRadio, { channelParams } from '@/hooks/useRadio';
@@ -7,6 +8,7 @@ import { BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 import { ArrowUpRight, CheckCheck, Headphones, Play, Radio, Share2 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Beranda', href: '/' },
@@ -32,8 +34,10 @@ const Index = ({ channels: initialChannels }: { channels: channelParams[] }) => 
     });
 
     const copyToClipboard = (channelId: number) => {
+        if (typeof navigator === 'undefined') return;
         navigator.clipboard.writeText(window.location.href);
         setCopiedId(channelId);
+        toast.success('Tautan radio disalin');
         setTimeout(() => setCopiedId(null), 2000);
     };
 
@@ -132,19 +136,24 @@ const Index = ({ channels: initialChannels }: { channels: channelParams[] }) => 
                                 </div>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={() => setChannelPlay(featuredChannel)}
-                                className="bg-gold text-gold-foreground hover:bg-gold/90 inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition-colors sm:w-auto"
-                            >
-                                <Play className="size-4 fill-current" />
-                                <span>
+                                <button
+                                    type="button"
+                                    onClick={() => setChannelPlay(featuredChannel)}
+                                    className="bg-gold text-gold-foreground hover:bg-gold/90 inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition-colors sm:w-auto"
+                                >
                                     {activeChannel?.id === featuredChannel.id &&
-                                    activeChannel?.type !== 'recording'
-                                        ? 'Sedang Diputar'
-                                        : 'Putar Siaran'}
-                                </span>
-                            </button>
+                                    activeChannel?.type !== 'recording' ? (
+                                        <>
+                                            <EqualizerBars playing className="h-3.5" />
+                                            <span>Sedang Diputar</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Play className="size-4 fill-current" />
+                                            <span>Putar Siaran</span>
+                                        </>
+                                    )}
+                                </button>
                         </div>
                     )}
                 </Container>
@@ -209,8 +218,17 @@ const Index = ({ channels: initialChannels }: { channels: channelParams[] }) => 
                                                         : 'bg-primary text-primary-foreground hover:bg-primary/90'
                                                 }`}
                                             >
-                                                <Play className="size-3.5 fill-current" />
-                                                <span>{isPlaying ? 'Diputar' : 'Putar'}</span>
+                                                {isPlaying ? (
+                                                    <>
+                                                        <EqualizerBars playing className="h-3" />
+                                                        <span>Diputar</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Play className="size-3.5 fill-current" />
+                                                        <span>Putar</span>
+                                                    </>
+                                                )}
                                             </button>
 
                                             <button

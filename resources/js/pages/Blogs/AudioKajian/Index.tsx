@@ -1,11 +1,13 @@
+import { EqualizerBars } from '@/components/blog/EqualizerBars';
 import { Container } from '@/components/Container';
+import { Skeleton } from '@/components/ui/skeleton';
 import useRadio from '@/hooks/useRadio';
 import { parseRecordingTitle } from '@/lib/format';
 import BlogLayout from '@/layouts/BlogLayout';
 import { BreadcrumbItem } from '@/types';
 // @ts-ignore
 import { Head, router } from '@inertiajs/react';
-import { ChevronDown, Download, Mic, Pause, Play, Search, X } from 'lucide-react';
+import { ChevronDown, Download, Mic, Play, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -41,6 +43,7 @@ const Index = ({ recordings, search }: IndexProps) => {
     const { setPlaylist, channel } = useRadio();
     const [searchQuery, setSearchQuery] = useState(search || '');
     const [collapsedYears, setCollapsedYears] = useState<Record<string, boolean>>({});
+    const [isSearching, setIsSearching] = useState(false);
     const isFirstRender = useRef(true);
 
     const years = Object.keys(recordings).sort((a, b) => Number(b) - Number(a));
@@ -68,6 +71,7 @@ const Index = ({ recordings, search }: IndexProps) => {
             return;
         }
         const timeout = setTimeout(() => {
+            setIsSearching(true);
             router.get(
                 '/audio',
                 { search: searchQuery || undefined },
@@ -75,6 +79,7 @@ const Index = ({ recordings, search }: IndexProps) => {
                     preserveState: true,
                     preserveScroll: true,
                     replace: true,
+                    onFinish: () => setIsSearching(false),
                 },
             );
         }, 400);
@@ -153,7 +158,23 @@ const Index = ({ recordings, search }: IndexProps) => {
             {/* Recordings List */}
             <section className="pb-16">
                 <Container className="max-w-5xl">
-                    {years.length > 0 ? (
+                    {isSearching ? (
+                        <div className="space-y-3">
+                            {Array.from({ length: 5 }).map((_, i) => (
+                                <div
+                                    key={i}
+                                    className="border-border bg-card flex items-center gap-3.5 rounded-2xl border p-4"
+                                >
+                                    <Skeleton className="size-11 shrink-0 rounded-full" />
+                                    <div className="flex-1 space-y-2">
+                                        <Skeleton className="h-4 w-3/4" />
+                                        <Skeleton className="h-3 w-1/3" />
+                                    </div>
+                                    <Skeleton className="size-9 shrink-0 rounded-full" />
+                                </div>
+                            ))}
+                        </div>
+                    ) : years.length > 0 ? (
                         <div className="space-y-8">
                             {years.map((year) => {
                                 const isCollapsed = Boolean(collapsedYears[year]);
@@ -173,14 +194,15 @@ const Index = ({ recordings, search }: IndexProps) => {
                                                 {recordings[year].length} audio
                                             </span>
                                             <ChevronDown
-                                                className={`text-muted-foreground ml-auto size-5 transition-transform duration-150 ${
+                                                className={`text-muted-foreground ml-auto size-5 transition-transform duration-200 ${
                                                     isCollapsed ? '-rotate-90' : ''
                                                 }`}
                                             />
                                         </button>
 
-                                        {!isCollapsed && (
-                                            <div className="mt-4 space-y-2.5">
+                                        <div className="kis-collapse" data-open={!isCollapsed}>
+                                            <div className="kis-collapse-inner">
+                                                <div className="mt-4 space-y-2.5 pb-1">
                                                 {recordings[year].map((rec) => {
                                                     const playing = isCurrentlyPlaying(rec);
                                                     const parsed = parseRecordingTitle(rec.title);
@@ -210,7 +232,7 @@ const Index = ({ recordings, search }: IndexProps) => {
                                                                     }`}
                                                                 >
                                                                     {playing ? (
-                                                                        <Pause className="size-4 fill-current" />
+                                                                        <EqualizerBars playing className="h-3.5" />
                                                                     ) : (
                                                                         <Play className="ml-0.5 size-4 fill-current" />
                                                                     )}
@@ -271,8 +293,9 @@ const Index = ({ recordings, search }: IndexProps) => {
                                                         </div>
                                                     );
                                                 })}
+                                                </div>
                                             </div>
-                                        )}
+                                        </div>
                                     </div>
                                 );
                             })}

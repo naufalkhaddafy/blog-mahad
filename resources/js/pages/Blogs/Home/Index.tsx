@@ -1,9 +1,11 @@
+import { EqualizerBars } from '@/components/blog/EqualizerBars';
 import { GoldDivider, SectionHeading } from '@/components/blog/GoldDivider';
+import { PosterLightbox } from '@/components/blog/PosterLightbox';
 import { QuranPromoModal } from '@/components/blog/QuranPromoModal';
 import { Container } from '@/components/Container';
 import useBookmark from '@/hooks/useBookmark';
 import useRadio from '@/hooks/useRadio';
-import { parseIndoDate, parseRecordingTitle } from '@/lib/format';
+import { getHijriDate, parseIndoDate, parseRecordingTitle } from '@/lib/format';
 import { asset, getLimitTextContent } from '@/lib/utils';
 import BlogLayout from '@/layouts/BlogLayout';
 import { BannerProps } from '@/pages/Banner/Index';
@@ -23,13 +25,12 @@ import {
     Clock,
     Headphones,
     Mic,
-    Pause,
     Play,
     Radio,
     Send,
     Sparkles,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Swiper as SwiperType } from 'swiper';
 import { Navigation } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -115,7 +116,13 @@ const Index = ({
 }: IndexProps) => {
     const { setChannelPlay, setPlaylist, channel: activeChannel, channelUpdates } = useRadio();
     const [selectedChannelIdx, setSelectedChannelIdx] = useState(0);
+    const [activePoster, setActivePoster] = useState<PostProps | null>(null);
+    const [hijriToday, setHijriToday] = useState<string | null>(null);
     const posterSwiperRef = useRef<SwiperType | null>(null);
+
+    useEffect(() => {
+        setHijriToday(getHijriDate());
+    }, []);
 
     const safeChannels = (Array.isArray(liveChannels) ? liveChannels : []).map((ch) => {
         const update = channelUpdates[ch.id];
@@ -328,13 +335,18 @@ const Index = ({
                                             }
                                             className="bg-gold text-gold-foreground hover:bg-gold/90 inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-colors"
                                         >
-                                            <Play className="size-3.5 fill-current" />
-                                            <span>
-                                                {activeChannel?.id === currentStudioChannel.id &&
-                                                activeChannel?.type !== 'recording'
-                                                    ? 'Sedang Diputar'
-                                                    : 'Dengarkan'}
-                                            </span>
+                                            {activeChannel?.id === currentStudioChannel.id &&
+                                            activeChannel?.type !== 'recording' ? (
+                                                <>
+                                                    <EqualizerBars playing className="h-3" />
+                                                    <span>Sedang Diputar</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Play className="size-3.5 fill-current" />
+                                                    <span>Dengarkan</span>
+                                                </>
+                                            )}
                                         </button>
                                     ) : (
                                         <Link
@@ -401,12 +413,20 @@ const Index = ({
                                 title="Jadwal Kajian Terdekat"
                                 subtitle="Ikuti majelis ilmu rutin dan dauroh ilmiah bersama para asatidz."
                             />
-                            <Link
-                                href="/belajar-islam?category=info-taklim"
-                                className="border-border bg-card text-foreground hover:border-primary hover:text-primary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm"
-                            >
-                                Semua Jadwal <ArrowRight className="size-4" />
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                {hijriToday && (
+                                    <span className="border-gold/35 bg-gold/10 text-gold-strong inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold">
+                                        <span className="bg-gold size-1.5 rotate-45" aria-hidden="true" />
+                                        {hijriToday}
+                                    </span>
+                                )}
+                                <Link
+                                    href="/belajar-islam?category=info-taklim"
+                                    className="border-border bg-card text-foreground hover:border-primary hover:text-primary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm"
+                                >
+                                    Semua Jadwal <ArrowRight className="size-4" />
+                                </Link>
+                            </div>
                         </div>
 
                         <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -510,7 +530,7 @@ const Index = ({
                                                         }`}
                                                     >
                                                         {isPlaying ? (
-                                                            <Pause className="size-4 fill-current" />
+                                                            <EqualizerBars playing className="h-3.5" />
                                                         ) : (
                                                             <Play className="ml-0.5 size-4 fill-current" />
                                                         )}
@@ -592,7 +612,9 @@ const Index = ({
                                                 <BookmarkIconBtn post={featuredPost} />
                                             </div>
                                             <h3 className="font-heading text-foreground group-hover:text-primary mt-3 text-2xl leading-snug font-bold transition-colors lg:text-3xl">
-                                                {featuredPost.title}
+                                                <span className="kis-editorial-title">
+                                                    {featuredPost.title}
+                                                </span>
                                             </h3>
                                             <p className="text-muted-foreground mt-2.5 line-clamp-3 text-sm leading-relaxed sm:text-base">
                                                 {getLimitTextContent(featuredPost.description, 200)}
@@ -624,7 +646,9 @@ const Index = ({
                                                     <BookmarkIconBtn post={post} />
                                                 </div>
                                                 <h3 className="font-heading text-foreground group-hover:text-primary mt-1 line-clamp-2 text-base leading-snug font-bold transition-colors sm:text-lg">
-                                                    {post.title}
+                                                    <span className="kis-editorial-title">
+                                                        {post.title}
+                                                    </span>
                                                 </h3>
                                                 <div className="text-muted-foreground mt-2 flex items-center gap-3 text-xs">
                                                     <span className="inline-flex items-center gap-1">
@@ -706,9 +730,10 @@ const Index = ({
                             >
                                 {poster.map((dataPoster) => (
                                     <SwiperSlide key={dataPoster.slug}>
-                                        <Link
-                                            href={route('blog.show', { post: dataPoster.slug })}
-                                            className="group border-border bg-card relative block aspect-[4/5] overflow-hidden rounded-2xl border"
+                                        <button
+                                            type="button"
+                                            onClick={() => setActivePoster(dataPoster)}
+                                            className="group border-border bg-card relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-2xl border text-left"
                                         >
                                             <img
                                                 src={dataPoster.imageSrc}
@@ -721,11 +746,18 @@ const Index = ({
                                                     {dataPoster.title}
                                                 </p>
                                             </div>
-                                        </Link>
+                                        </button>
                                     </SwiperSlide>
                                 ))}
                             </Swiper>
                         </div>
+
+                        <PosterLightbox
+                            poster={activePoster}
+                            onOpenChange={(open) => {
+                                if (!open) setActivePoster(null);
+                            }}
+                        />
                     </Container>
                 </section>
             )}

@@ -2,6 +2,7 @@ import { PostProps } from '@/pages/Posts/Partials/Type';
 import { usePage } from '@inertiajs/react';
 import { Check, Link as LinkIcon } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import {
     FacebookIcon,
     FacebookShareButton,
@@ -25,6 +26,7 @@ const SocialMediaShare = ({ post }: { post: PostProps }) => {
         if (!shareUrl || typeof navigator === 'undefined') return;
         navigator.clipboard.writeText(shareUrl);
         setCopied(true);
+        toast.success('Tautan artikel disalin');
         setTimeout(() => setCopied(false), 2500);
     };
 
