@@ -206,12 +206,16 @@ PROMPT;
                 ['role' => 'user', 'content' => $userPrompt],
             ],
             'temperature' => $jsonMode ? 0.1 : 0.4,
+            'stream' => false,
         ];
         if ($jsonMode && in_array($provider, ['openai', 'groq'], true)) {
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
-        $headers = ['Authorization' => 'Bearer ' . $cfg['api_key']];
+        $headers = [
+            'Authorization' => 'Bearer ' . $cfg['api_key'],
+            'Accept' => 'application/json',
+        ];
         if ($provider === 'openrouter') {
             $headers['HTTP-Referer'] = (string) config('app.url');
             $headers['X-Title'] = 'Kajian Islam Sangatta Admin';

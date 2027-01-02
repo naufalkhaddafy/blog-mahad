@@ -12,6 +12,15 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [v1.4.2] — 2027-01-02
+
+*Branch: `dev` → `main`*
+
+### Fixed
+- **Koneksi AI BYOK Custom OpenAI-compatible (9router):** Menambahkan `'stream' => false` dan header `Accept: application/json` pada request `/chat/completions` di `AiSummaryService` agar gateway yang default streaming/non-JSON tidak mengalami timeout (`cURL error 28`).
+
+---
+
 ## [v1.4.1] — 2027-01-02
 
 *Branch: `dev` → `main`*
@@ -161,6 +170,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+[v1.4.2]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.1...v1.4.2
 [v1.4.1]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.0...v1.4.1
 [v1.4.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.3.2...v1.4.0
 [v1.3.2]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.3.1...v1.3.2
