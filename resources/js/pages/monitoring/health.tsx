@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import {
+    AlertTriangle,
     CheckCircle2,
     Database,
     HardDrive,
@@ -68,6 +69,7 @@ const iconMap: Record<string, any> = {
     reverb: Radio,
     ssr: Server,
     queue: HeartPulse,
+    failed_jobs: AlertTriangle,
 };
 
 export default function SystemHealth({

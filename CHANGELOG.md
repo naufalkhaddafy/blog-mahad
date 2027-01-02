@@ -12,6 +12,19 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [v1.4.1] — 2027-01-02
+
+*Branch: `dev` → `main`*
+
+### Fixed
+- **Penanganan error jaringan/DNS di `ProcessChannelStatsJob`:** Membungkus request `/stats?sid=1&json=1` dan webhook n8n dengan `try/catch` sehingga gangguan DNS/timeout sementara dicatat sebagai `Log::warning` (tidak membanjiri `failed_jobs`) dan logika grace period 5 menit tetap bekerja.
+- **Pemisahan indikator kesehatan Queue di `/system-health`:** Memisahkan kartu **Queue Worker (Horizon)** (cek master supervisor Horizon langsung di Redis) dari kartu **Failed Jobs** agar jumlah job gagal lama tidak terlihat seperti queue terputus.
+
+### Added
+- **Prune otomatis `failed_jobs`:** Menambahkan jadwal harian `queue:prune-failed --hours=168` di `routes/console.php`.
+
+---
+
 ## [v1.4.0] — 2027-01-02
 
 *Branch: `dev` (menunggu rilis ke `main`)*
@@ -148,6 +161,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+[v1.4.1]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.0...v1.4.1
 [v1.4.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.3.2...v1.4.0
 [v1.3.2]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.3.1...v1.3.2
 [v1.3.1]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.3.0...v1.3.1

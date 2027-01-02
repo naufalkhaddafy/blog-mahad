@@ -13,3 +13,7 @@ Schedule::call(function () {
         \App\Jobs\ProcessChannelStatsJob::dispatch($channel);
     }
 })->everyMinute()->name('shoutcast:compare');
+
+Schedule::command('queue:prune-failed --hours=168')
+    ->daily()
+    ->name('queue:prune-failed');

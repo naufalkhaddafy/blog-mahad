@@ -58,10 +58,16 @@ class ProcessChannelStatsJob implements ShouldQueue, ShouldBeUnique
         $old = $cached ? json_decode($cached, true) : [];
 
         $isOffline = false;
-        $resp = Http::timeout(10)->get($channel->url . '/stats?sid=1&json=1');
-        if (!$resp->successful() || !($new = $resp->json())) {
+        $new = null;
+        try {
+            $resp = Http::timeout(10)->get($channel->url . '/stats?sid=1&json=1');
+            if (!$resp->successful() || !($new = $resp->json())) {
+                $isOffline = true;
+                Log::warning("Failed to fetch/decode stats for channel: {$channel->name} (HTTP {$resp->status()})");
+            }
+        } catch (\Throwable $e) {
             $isOffline = true;
-            Log::error("Failed to fetch/decode stats for channel: {$channel->name}");
+            Log::warning("Network/DNS error fetching stats for channel {$channel->name}: {$e->getMessage()}");
         }
 
         $gracePeriodKey = "shoutcast:channel:{$slug}:grace_period";
@@ -121,10 +127,14 @@ class ProcessChannelStatsJob implements ShouldQueue, ShouldBeUnique
 
                 Log::info('Webhook URL:', ['url' => config('services.n8n.webhook_url')]);
                 if (config('services.n8n.webhook_url')) {
-                    Http::timeout(10)->post(config('services.n8n.webhook_url'), [
-                        'channel' => $channel->name,
-                        'description' => str_ireplace(['live', 'onair'], '', $newTitle),
-                    ]);
+                    try {
+                        Http::timeout(10)->post(config('services.n8n.webhook_url'), [
+                            'channel' => $channel->name,
+                            'description' => str_ireplace(['live', 'onair'], '', $newTitle),
+                        ]);
+                    } catch (\Throwable $e) {
+                        Log::warning("Gagal mengirim webhook n8n untuk {$channel->name}: {$e->getMessage()}");
+                    }
                 } else {
                     Log::warning('N8N webhook URL is not set.');
                 }

@@ -367,22 +367,62 @@ class MonitoringController extends Controller
             ];
         }
 
-        // 5. Queue / Failed jobs snapshot
+        // 5. Queue Worker (Horizon) status
         try {
-            $failedJobs = Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0;
+            $horizonOk = false;
+            $horizonDetail = 'Tidak ada supervisor Horizon aktif';
+
+            if (class_exists(\Laravel\Horizon\Contracts\MasterSupervisorRepository::class)) {
+                $masters = collect(app(\Laravel\Horizon\Contracts\MasterSupervisorRepository::class)->all());
+                if ($masters->isNotEmpty()) {
+                    $paused = $masters->contains(fn ($m) => ($m->status ?? null) === 'paused');
+                    $supervisorCount = $masters->sum(fn ($m) => count($m->supervisors ?? []));
+                    if ($paused) {
+                        $horizonOk = false;
+                        $horizonDetail = 'Horizon sedang paused';
+                    } else {
+                        $horizonOk = true;
+                        $horizonDetail = "Horizon aktif ({$masters->count()} master, {$supervisorCount} supervisor)";
+                    }
+                }
+            } else {
+                $horizonOk = true;
+                $horizonDetail = 'Horizon tidak terpasang';
+            }
+
             $checks[] = [
                 'key' => 'queue',
-                'label' => 'Queue & Failed Jobs',
-                'ok' => $failedJobs === 0,
+                'label' => 'Queue Worker (Horizon)',
+                'ok' => $horizonOk,
                 'latency_ms' => null,
-                'detail' => $failedJobs === 0
-                    ? 'Tidak ada failed job'
-                    : "{$failedJobs} failed job menunggu pengecekan di Horizon",
+                'detail' => $horizonDetail,
             ];
         } catch (\Throwable $e) {
             $checks[] = [
                 'key' => 'queue',
-                'label' => 'Queue & Failed Jobs',
+                'label' => 'Queue Worker (Horizon)',
+                'ok' => false,
+                'latency_ms' => null,
+                'detail' => $e->getMessage(),
+            ];
+        }
+
+        // 6. Failed Jobs snapshot
+        try {
+            $failedJobs = Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0;
+            $checks[] = [
+                'key' => 'failed_jobs',
+                'label' => 'Failed Jobs',
+                'ok' => $failedJobs === 0,
+                'latency_ms' => null,
+                'detail' => $failedJobs === 0
+                    ? 'Tidak ada failed job'
+                    : "{$failedJobs} failed job tercatat (cek Horizon)",
+            ];
+        } catch (\Throwable $e) {
+            $checks[] = [
+                'key' => 'failed_jobs',
+                'label' => 'Failed Jobs',
                 'ok' => false,
                 'latency_ms' => null,
                 'detail' => $e->getMessage(),
