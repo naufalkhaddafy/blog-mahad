@@ -511,9 +511,31 @@
     overflow: hidden;
 }
 
+/* Seamless marquee for overflowing announcement bar */
+@keyframes kis-marquee {
+    0% {
+        transform: translateX(0%);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+.kis-marquee-track {
+    display: inline-flex;
+    width: max-content;
+    white-space: nowrap;
+    animation: kis-marquee var(--kis-marquee-duration, 18s) linear infinite;
+}
+
+.kis-marquee-wrap:hover .kis-marquee-track {
+    animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .kis-skeleton,
-    .kis-eq-playing .kis-eq-bar {
+    .kis-eq-playing .kis-eq-bar,
+    .kis-marquee-track {
         animation: none;
     }
 

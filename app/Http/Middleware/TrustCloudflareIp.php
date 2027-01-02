@@ -30,6 +30,19 @@ class TrustCloudflareIp
                 $request->headers->set('X-Forwarded-For', $realIp);
                 $request->headers->set('X-Real-IP', $realIp);
             }
+
+            // Preserve original HTTPS scheme when Cloudflare Tunnel terminates TLS
+            // and forwards plain HTTP to Nginx Proxy Manager.
+            $cfVisitor = (string) $request->headers->get('CF-Visitor', '');
+            $xfp = strtolower((string) $request->headers->get('X-Forwarded-Proto', ''));
+            if (
+                $xfp === 'https'
+                || ($cfVisitor !== '' && str_contains(strtolower($cfVisitor), '"https"'))
+            ) {
+                $request->headers->set('X-Forwarded-Proto', 'https');
+                $request->server->set('HTTPS', 'on');
+                $request->server->set('SERVER_PORT', 443);
+            }
         }
 
         return $next($request);

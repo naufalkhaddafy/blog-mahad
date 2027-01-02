@@ -103,6 +103,7 @@ class PostController extends Controller
 
         $post->tags()->attach($request->tags);
 
+        \App\Models\ActivityLog::record('post.create', 'Membuat postingan: ' . $post->title, 'Post', $post->id);
         flashMessage('Success', 'Berhasil menambahkan postingan baru');
 
         return back();
@@ -159,6 +160,7 @@ class PostController extends Controller
 
         $post->tags()->sync($request->tags);
 
+        \App\Models\ActivityLog::record('post.update', 'Memperbarui postingan: ' . $post->title, 'Post', $post->id);
         flashMessage('Success', 'Berhasil mengubah postingan blog');
 
         return back();
@@ -175,6 +177,7 @@ class PostController extends Controller
 
         $post->delete();
 
+        \App\Models\ActivityLog::record('post.delete', 'Memindahkan postingan ke sampah: ' . $post->title, 'Post', $post->id);
         flashMessage('success', 'Berhasil menghapus postingan ' . $post->title);
         return back();
     }
@@ -187,6 +190,7 @@ class PostController extends Controller
         $post = Post::onlyTrashed()->findOrFail($id);
         $post->restore();
 
+        \App\Models\ActivityLog::record('post.restore', 'Memulihkan postingan: ' . $post->title, 'Post', $post->id);
         flashMessage('Success', 'Berhasil memulihkan postingan ' . $post->title);
         return back();
     }
@@ -206,6 +210,7 @@ class PostController extends Controller
         $post->tags()->detach();
         $post->forceDelete();
 
+        \App\Models\ActivityLog::record('post.force_delete', 'Menghapus permanen postingan: ' . $title, 'Post', $id);
         flashMessage('Success', 'Postingan ' . $title . ' dihapus permanen');
         return back();
     }

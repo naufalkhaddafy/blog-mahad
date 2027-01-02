@@ -93,6 +93,8 @@ class BlogController extends Controller
             ]);
         });
 
+        $activeSchedules = \App\Models\KajianSchedule::cachedTopUpcoming(5);
+
         return Inertia('Blogs/Home/Index', [
             'posts' => PostResource::collection($cached['post']),
             'jadwalKajian' => PostResource::collection($cached['jadwalKajian']),
@@ -101,6 +103,7 @@ class BlogController extends Controller
             'banner' => BannerResource::collection($cached['banners']),
             'liveChannels' => $liveChannels,
             'recordings' => $cached['recordings'],
+            'activeSchedules' => $activeSchedules,
             'prayerTimes' => $this->getPrayerTimes(),
             'meta' => (object) [
                 'title' => 'Kajian Islam Sangatta - kajianislamsangatta.com',

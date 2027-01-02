@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Http\Controllers\Settings;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\SiteSetting;
+use App\Services\AiSummaryService;
+use App\Support\PublicCache;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class SiteSettingController extends Controller
+{
+    public function edit()
+    {
+        $isSuperAdmin = request()->user()?->hasRole('super-admin') ?? false;
+
+        return Inertia::render('settings/site', [
+            'settings' => SiteSetting::allCached(),
+            'aiSettings' => $isSuperAdmin ? SiteSetting::getAiPublicMeta() : null,
+            'canManageAi' => $isSuperAdmin,
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        $validated = $request->validate([
+            'site_name' => 'required|string|max:120',
+            'site_tagline' => 'nullable|string|max:255',
+            'contact_whatsapp' => 'nullable|string|max:40',
+            'contact_email' => 'nullable|email|max:120',
+            'social_instagram' => 'nullable|string|max:255',
+            'social_youtube' => 'nullable|string|max:255',
+            'social_telegram' => 'nullable|string|max:255',
+            'announcement_enabled' => 'nullable|boolean',
+            'announcement_text' => 'nullable|string|max:255',
+            'announcement_url' => 'nullable|string|max:255',
+            'quran_promo_enabled' => 'nullable|boolean',
+            'stream_youtube_url' => 'nullable|string|max:255',
+        ]);
+
+        SiteSetting::setMany([
+            'site_name' => $validated['site_name'],
+            'site_tagline' => $validated['site_tagline'] ?? '',
+            'contact_whatsapp' => $validated['contact_whatsapp'] ?? '',
+            'contact_email' => $validated['contact_email'] ?? '',
+            'social_instagram' => $validated['social_instagram'] ?? '',
+            'social_youtube' => $validated['social_youtube'] ?? '',
+            'social_telegram' => $validated['social_telegram'] ?? '',
+            'announcement_enabled' => $request->boolean('announcement_enabled'),
+            'announcement_text' => $validated['announcement_text'] ?? '',
+            'announcement_url' => $validated['announcement_url'] ?? '',
+            'quran_promo_enabled' => $request->boolean('quran_promo_enabled'),
+            'stream_youtube_url' => $validated['stream_youtube_url'] ?? '',
+        ], 'general');
+
+        PublicCache::flush();
+
+        ActivityLog::record(
+            'settings.update',
+            'Memperbarui pengaturan situs (' . $validated['site_name'] . ')',
+            'SiteSetting',
+        );
+
+        flashMessage('Success', 'Pengaturan situs berhasil disimpan');
+
+        return back();
+    }
+
+    public function updateAi(Request $request)
+    {
+        $validated = $request->validate([
+            'ai_enabled' => 'boolean',
+            'ai_provider' => 'required|in:gemini,openai,groq,openrouter,custom',
+            'ai_base_url' => 'nullable|url|max:500',
+            'ai_model' => 'nullable|string|max:120',
+            'ai_api_key' => 'nullable|string|max:500',
+            'ai_system_prompt' => 'nullable|string|max:1000',
+        ]);
+
+        if ($validated['ai_provider'] === 'custom' && empty($validated['ai_base_url'])) {
+            return back()->withErrors(['ai_base_url' => 'Base URL wajib diisi untuk provider Custom.']);
+        }
+
+        SiteSetting::saveAiConfig($validated);
+
+        ActivityLog::record(
+            'settings.ai_update',
+            'Memperbarui konfigurasi AI BYOK (' . $validated['ai_provider'] . ')',
+            'SiteSetting',
+        );
+
+        flashMessage('Success', 'Pengaturan AI BYOK berhasil disimpan (API key terenkripsi).');
+
+        return back();
+    }
+
+    public function clearAiKey()
+    {
+        SiteSetting::clearAiKey();
+
+        ActivityLog::record('settings.ai_clear_key', 'Menghapus API key AI BYOK', 'SiteSetting');
+        flashMessage('Success', 'API key AI berhasil dihapus.');
+
+        return back();
+    }
+
+    public function testAi(AiSummaryService $ai): JsonResponse
+    {
+        try {
+            $reply = $ai->testConnection();
+            ActivityLog::record('settings.ai_test', 'Tes koneksi AI BYOK berhasil', 'SiteSetting');
+            return response()->json(['ok' => true, 'message' => $reply]);
+        } catch (\Throwable $e) {
+            return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
+    }
+}

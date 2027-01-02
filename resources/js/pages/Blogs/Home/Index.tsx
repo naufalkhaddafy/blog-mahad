@@ -3,9 +3,11 @@ import { GoldDivider, SectionHeading } from '@/components/blog/GoldDivider';
 import { PosterLightbox } from '@/components/blog/PosterLightbox';
 import { PrayerTimesData, PrayerTimesStrip } from '@/components/blog/PrayerTimesStrip';
 import { QuranPromoModal } from '@/components/blog/QuranPromoModal';
+import { ScheduleTableSection } from '@/components/blog/ScheduleTableSection';
 import { Container } from '@/components/Container';
 import useBookmark from '@/hooks/useBookmark';
 import useRadio from '@/hooks/useRadio';
+import { type PublicScheduleItem } from '@/lib/calendarReminder';
 import { parseIndoDate, parseRecordingTitle } from '@/lib/format';
 import { asset, getLimitTextContent } from '@/lib/utils';
 import BlogLayout from '@/layouts/BlogLayout';
@@ -19,16 +21,20 @@ import {
     BookmarkPlus,
     BookOpen,
     CalendarDays,
+    CalendarPlus,
     ChartLine,
     ChevronLeft,
     ChevronRight,
     Clock,
+    Download,
     Headphones,
+    MapPin,
     Mic,
     Play,
     Radio,
     Send,
     Sparkles,
+    UserRound,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { Swiper as SwiperType } from 'swiper';
@@ -43,6 +49,7 @@ interface IndexProps {
     poster: PostProps[];
     banner: BannerProps[];
     liveChannels: any[];
+    activeSchedules?: PublicScheduleItem[];
     recordings: any[];
     prayerTimes?: PrayerTimesData | null;
 }
@@ -114,6 +121,7 @@ const Index = ({
     banner,
     liveChannels = [],
     recordings = [],
+    activeSchedules = [],
     prayerTimes = null,
 }: IndexProps) => {
     const { setChannelPlay, setPlaylist, channel: activeChannel, channelUpdates } = useRadio();
@@ -256,7 +264,7 @@ const Index = ({
                                             {currentStudioChannel?.status === 'live'
                                                 ? 'Siaran Langsung'
                                                 : currentStudioChannel?.status === 'record'
-                                                  ? 'Rekaman Kajian'
+                                                  ? 'Radio Online'
                                                   : 'Radio Studio'}
                                         </span>
                                     </div>
@@ -403,74 +411,8 @@ const Index = ({
             {/* 1.5 JADWAL SHOLAT SANGATTA (WITA) */}
             <PrayerTimesStrip prayerTimes={prayerTimes} />
 
-            {/* 2. AGENDA & DAUROH — Visual 3-Col Cards */}
-            {jadwalKajian.length > 0 && (
-                <section id="jadwal-kajian" className="border-border/70 border-t py-12 lg:py-16">
-                    <Container className="max-w-7xl">
-                        <div className="flex flex-wrap items-end justify-between gap-4">
-                            <SectionHeading
-                                kicker="Agenda & Dauroh"
-                                title="Jadwal Kajian Terdekat"
-                                subtitle="Ikuti majelis ilmu rutin dan dauroh ilmiah bersama para asatidz."
-                            />
-                            <Link
-                                href="/belajar-islam?category=info-taklim"
-                                className="border-border bg-card text-foreground hover:border-primary hover:text-primary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm"
-                            >
-                                Semua Jadwal <ArrowRight className="size-4" />
-                            </Link>
-                        </div>
-
-                        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                            {jadwalKajian.map((item) => {
-                                const parsedDate = parseIndoDate(item.created_at);
-                                return (
-                                    <Link
-                                        key={item.slug}
-                                        href={route('blog.show', { post: item.slug })}
-                                        className="group border-border bg-card hover:border-primary/45 flex flex-col overflow-hidden rounded-2xl border transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm"
-                                    >
-                                        <div className="bg-secondary relative aspect-[16/10] w-full overflow-hidden">
-                                            {item.imageSrc ? (
-                                                <img
-                                                    src={item.imageSrc}
-                                                    alt={item.title}
-                                                    loading="lazy"
-                                                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                                                />
-                                            ) : (
-                                                <div className="bg-brand-deep text-gold flex h-full w-full items-center justify-center">
-                                                    <CalendarDays className="size-10 opacity-70" />
-                                                </div>
-                                            )}
-
-                                            {/* Date Floating Pill */}
-                                            <div className="bg-brand-deep/95 text-brand-deep-foreground border-gold/50 absolute top-3 left-3 flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold backdrop-blur-sm">
-                                                <span className="text-gold">{parsedDate.day}</span>
-                                                <span>{parsedDate.month}</span>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex flex-1 flex-col p-4 sm:p-5">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="bg-gold/15 text-gold-strong rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
-                                                    {item.category?.name || 'Info Kajian'}
-                                                </span>
-                                                <span className="text-muted-foreground text-xs">
-                                                    {parsedDate.full}
-                                                </span>
-                                            </div>
-                                            <h3 className="font-heading text-foreground group-hover:text-primary mt-2.5 line-clamp-2 text-base leading-snug font-bold transition-colors sm:text-lg">
-                                                {item.title}
-                                            </h3>
-                                        </div>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    </Container>
-                </section>
-            )}
+            {/* 2. JADWAL KAJIAN & DAUROH (Tabel + Countdown + Poster + Kalender) */}
+            <ScheduleTableSection schedules={activeSchedules} />
 
             {/* 3. PODCAST & AUDIO KAJIAN — Deep Emerald Showcase */}
             {topRecordings.length > 0 && (

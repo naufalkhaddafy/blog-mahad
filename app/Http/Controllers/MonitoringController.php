@@ -2,11 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
+use App\Models\Category;
 use App\Models\PageVisit;
+use App\Models\Post;
+use App\Models\Recording;
+use App\Support\PublicCache;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
 
 class MonitoringController extends Controller
 {
@@ -127,16 +138,50 @@ class MonitoringController extends Controller
 
         $recentVisits = $recentVisitsQuery->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
 
+        // Content & Audio Analytics
+        $hasPlayCount = Schema::hasColumn('recordings', 'play_count');
+        $topRecordings = Recording::query()
+            ->with('channel:id,name')
+            ->where('is_published', true)
+            ->orderByDesc($hasPlayCount ? 'play_count' : 'created_at')
+            ->limit(8)
+            ->get()
+            ->map(fn (Recording $r) => [
+                'id' => $r->id,
+                'title' => $r->title,
+                'channel_name' => $r->channel?->name,
+                'play_count' => (int) ($hasPlayCount ? ($r->play_count ?? 0) : 0),
+                'created_at' => $r->created_at?->toIso8601String(),
+            ]);
+
+        $totalAudioPlays = $hasPlayCount
+            ? (int) Recording::where('is_published', true)->sum('play_count')
+            : 0;
+
+        $categoryStats = Category::query()
+            ->withCount(['posts' => fn ($q) => $q->where('status', 'publish')])
+            ->orderByDesc('posts_count')
+            ->limit(8)
+            ->get()
+            ->map(fn (Category $c) => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'posts_count' => (int) $c->posts_count,
+            ]);
+
         return Inertia::render('monitoring/visitors', [
             'stats' => [
                 'totalPageVisits' => $totalPageVisits,
                 'todayPageVisits' => $todayPageVisits,
                 'totalUniqueVisitors' => $totalUniqueVisitors,
                 'todayUniqueVisitors' => $todayUniqueVisitors,
+                'totalAudioPlays' => $totalAudioPlays,
             ],
             'dailyVisits' => $dailyVisits,
             'topPages' => $topPages,
             'browserStats' => $browserStats,
+            'topRecordings' => $topRecordings,
+            'categoryStats' => $categoryStats,
             'recentVisits' => $recentVisits,
             'filters' => [
                 'start_date' => $startDate,
@@ -147,17 +192,38 @@ class MonitoringController extends Controller
 
     public function logs(Request $request)
     {
-        $logPath = storage_path('logs/laravel.log');
-        $dailyLogs = glob(storage_path('logs/laravel-*.log'));
-        if (!empty($dailyLogs)) {
-            rsort($dailyLogs);
-            $logPath = $dailyLogs[0];
-        }
+        $logFiles = $this->listLaravelLogFiles();
+        $requestedFile = basename((string) $request->input('file', ''));
+        $allowedNames = array_column($logFiles, 'name');
 
+        $activeFile = in_array($requestedFile, $allowedNames, true)
+            ? $requestedFile
+            : ($allowedNames[0] ?? 'laravel.log');
+
+        $activeLevel = strtolower((string) $request->input('level', 'all'));
+        if (!in_array($activeLevel, ['all', 'error', 'warning', 'info', 'debug'], true)) {
+            $activeLevel = 'all';
+        }
+        $activeSearch = trim((string) $request->input('search', ''));
+
+        $logPath = storage_path('logs/' . $activeFile);
         $logs = [];
+        $levelCounts = ['error' => 0, 'warning' => 0, 'info' => 0, 'debug' => 0];
+
         if (File::exists($logPath)) {
-            $logs = $this->tailFileLines($logPath, 500);
-            $logs = array_reverse($logs);
+            $rawLines = array_reverse($this->tailFileLines($logPath, 500));
+            foreach ($rawLines as $line) {
+                if (preg_match('/\.(ERROR|CRITICAL|ALERT|EMERGENCY):/i', $line)) {
+                    $levelCounts['error']++;
+                } elseif (preg_match('/\.WARNING:/i', $line)) {
+                    $levelCounts['warning']++;
+                } elseif (preg_match('/\.INFO:/i', $line)) {
+                    $levelCounts['info']++;
+                } elseif (preg_match('/\.DEBUG:/i', $line)) {
+                    $levelCounts['debug']++;
+                }
+            }
+            $logs = $rawLines;
         }
 
         // Read ffmpeg logs safely without loading entire files into memory
@@ -175,7 +241,415 @@ class MonitoringController extends Controller
         return Inertia::render('monitoring/logs', [
             'logs' => $logs,
             'recordLogs' => $recordLogs,
+            'logFiles' => $logFiles,
+            'activeFile' => $activeFile,
+            'activeLevel' => $activeLevel,
+            'activeSearch' => $activeSearch,
+            'levelCounts' => $levelCounts,
         ]);
+    }
+
+    public function downloadLog(Request $request)
+    {
+        $logFiles = $this->listLaravelLogFiles();
+        $allowedNames = array_column($logFiles, 'name');
+        $requested = basename((string) $request->input('file', ''));
+
+        if (!in_array($requested, $allowedNames, true)) {
+            abort(404, 'Log file not found.');
+        }
+
+        $path = storage_path('logs/' . $requested);
+        if (!File::exists($path)) {
+            abort(404, 'Log file not found.');
+        }
+
+        ActivityLog::record('logs.download', 'Mengunduh file log: ' . $requested, 'Log', null);
+
+        return response()->download($path, $requested);
+    }
+
+    public function health()
+    {
+        $checks = [];
+
+        // 1. Database
+        $t0 = microtime(true);
+        try {
+            DB::select('SELECT 1');
+            $checks[] = [
+                'key' => 'database',
+                'label' => 'Database (MariaDB)',
+                'ok' => true,
+                'latency_ms' => round((microtime(true) - $t0) * 1000, 1),
+                'detail' => 'Koneksi aktif ke ' . (string) config('database.default'),
+            ];
+        } catch (\Throwable $e) {
+            $checks[] = [
+                'key' => 'database',
+                'label' => 'Database (MariaDB)',
+                'ok' => false,
+                'latency_ms' => null,
+                'detail' => $e->getMessage(),
+            ];
+        }
+
+        // 2. Redis
+        $t0 = microtime(true);
+        try {
+            Redis::ping();
+            $checks[] = [
+                'key' => 'redis',
+                'label' => 'Redis Cache & Queue',
+                'ok' => true,
+                'latency_ms' => round((microtime(true) - $t0) * 1000, 1),
+                'detail' => 'Host: ' . config('database.redis.default.host') . ':' . config('database.redis.default.port'),
+            ];
+        } catch (\Throwable $e) {
+            $checks[] = [
+                'key' => 'redis',
+                'label' => 'Redis Cache & Queue',
+                'ok' => false,
+                'latency_ms' => null,
+                'detail' => $e->getMessage(),
+            ];
+        }
+
+        // 3. Reverb WebSocket TCP probe
+        $reverbHost = (string) config('broadcasting.connections.reverb.options.host', 'reverb');
+        $reverbPort = (int) config('broadcasting.connections.reverb.options.port', 8080);
+        $t0 = microtime(true);
+        $errno = 0;
+        $errstr = '';
+        $sock = @fsockopen($reverbHost, $reverbPort, $errno, $errstr, 2);
+        if ($sock) {
+            fclose($sock);
+            $checks[] = [
+                'key' => 'reverb',
+                'label' => 'Reverb WebSocket',
+                'ok' => true,
+                'latency_ms' => round((microtime(true) - $t0) * 1000, 1),
+                'detail' => "Terhubung ke {$reverbHost}:{$reverbPort}",
+            ];
+        } else {
+            $checks[] = [
+                'key' => 'reverb',
+                'label' => 'Reverb WebSocket',
+                'ok' => false,
+                'latency_ms' => null,
+                'detail' => "Gagal ke {$reverbHost}:{$reverbPort} ({$errstr})",
+            ];
+        }
+
+        // 4. Inertia SSR TCP probe
+        $ssrUrl = (string) config('inertia.ssr.url', 'http://127.0.0.1:13714');
+        $parsedSsr = parse_url($ssrUrl);
+        $ssrHost = $parsedSsr['host'] ?? '127.0.0.1';
+        $ssrPort = (int) ($parsedSsr['port'] ?? 13714);
+        $t0 = microtime(true);
+        $ssrSock = @fsockopen($ssrHost, $ssrPort, $errno, $errstr, 2);
+        if ($ssrSock) {
+            fclose($ssrSock);
+            $checks[] = [
+                'key' => 'ssr',
+                'label' => 'Inertia SSR Server',
+                'ok' => true,
+                'latency_ms' => round((microtime(true) - $t0) * 1000, 1),
+                'detail' => "Aktif di {$ssrHost}:{$ssrPort}",
+            ];
+        } else {
+            $checks[] = [
+                'key' => 'ssr',
+                'label' => 'Inertia SSR Server',
+                'ok' => false,
+                'latency_ms' => null,
+                'detail' => "Tidak merespons di {$ssrHost}:{$ssrPort}",
+            ];
+        }
+
+        // 5. Queue / Failed jobs snapshot
+        try {
+            $failedJobs = Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0;
+            $checks[] = [
+                'key' => 'queue',
+                'label' => 'Queue & Failed Jobs',
+                'ok' => $failedJobs === 0,
+                'latency_ms' => null,
+                'detail' => $failedJobs === 0
+                    ? 'Tidak ada failed job'
+                    : "{$failedJobs} failed job menunggu pengecekan di Horizon",
+            ];
+        } catch (\Throwable $e) {
+            $checks[] = [
+                'key' => 'queue',
+                'label' => 'Queue & Failed Jobs',
+                'ok' => false,
+                'latency_ms' => null,
+                'detail' => $e->getMessage(),
+            ];
+        }
+
+        $storagePath = storage_path('app/public');
+        $disk = [
+            'total_bytes' => (int) (@disk_total_space($storagePath) ?: 0),
+            'free_bytes' => (int) (@disk_free_space($storagePath) ?: 0),
+            'recordings_bytes' => $this->dirSizeBytes(storage_path('app/public/recordings')),
+            'logs_bytes' => $this->dirSizeBytes(storage_path('logs')),
+            'backups_bytes' => $this->dirSizeBytes(storage_path('app/private/backups')),
+        ];
+
+        $stack = config('logging.channels.stack.channels', ['daily']);
+
+        return Inertia::render('monitoring/health', [
+            'checks' => $checks,
+            'disk' => $disk,
+            'phpVersion' => PHP_VERSION,
+            'laravelVersion' => app()->version(),
+            'appVersion' => config('app.version', 'dev'),
+            'logStack' => is_array($stack) ? implode(',', $stack) : (string) $stack,
+            'cacheStore' => (string) config('cache.default'),
+            'queueConnection' => (string) config('queue.default'),
+            'webhookConfigured' => !empty(config('services.n8n.webhook_url')),
+        ]);
+    }
+
+    public function clearCache()
+    {
+        PublicCache::flush();
+        try {
+            Artisan::call('view:clear');
+        } catch (\Throwable $e) {
+            // Ignore view clear issues
+        }
+
+        ActivityLog::record('system.clear_cache', 'Membersihkan public cache & compiled views', 'System');
+
+        flashMessage('Success', 'Cache publik berhasil dibersihkan');
+
+        return back();
+    }
+
+    public function testWebhook()
+    {
+        $url = config('services.n8n.webhook_url');
+        if (!$url) {
+            flashMessage('Error', 'N8N_WEBHOOK_URL belum dikonfigurasi');
+            return back();
+        }
+
+        try {
+            Http::timeout(8)->post($url, [
+                'channel' => 'TES KONEKSI ADMIN',
+                'description' => 'Tes webhook dari halaman Status Layanan (' . config('app.version', 'dev') . ')',
+                'test' => true,
+            ]);
+            ActivityLog::record('system.test_webhook', 'Mengirim tes webhook n8n', 'System');
+            flashMessage('Success', 'Tes webhook n8n berhasil dikirim');
+        } catch (\Throwable $e) {
+            flashMessage('Error', 'Gagal mengirim webhook: ' . $e->getMessage());
+        }
+
+        return back();
+    }
+
+    public function activities(Request $request)
+    {
+        if (!Schema::hasTable('activity_logs')) {
+            return Inertia::render('monitoring/activities', [
+                'activities' => ['data' => [], 'links' => [], 'total' => 0, 'from' => 0, 'to' => 0, 'last_page' => 1],
+                'filters' => ['search' => '', 'action' => ''],
+                'actions' => [],
+            ]);
+        }
+
+        $query = ActivityLog::with('user:id,name')->orderByDesc('created_at');
+
+        if ($request->filled('search')) {
+            $s = '%' . trim((string) $request->search) . '%';
+            $query->where('description', 'like', $s);
+        }
+
+        if ($request->filled('action')) {
+            $query->where('action', (string) $request->action);
+        }
+
+        $activities = $query->paginate(25)->withQueryString();
+        $actions = ActivityLog::query()->select('action')->distinct()->orderBy('action')->pluck('action');
+
+        return Inertia::render('monitoring/activities', [
+            'activities' => $activities,
+            'filters' => [
+                'search' => (string) $request->input('search', ''),
+                'action' => (string) $request->input('action', ''),
+            ],
+            'actions' => $actions,
+        ]);
+    }
+
+    /**
+     * @return list<array{name: string, size: int, modified: string}>
+     */
+    private function listLaravelLogFiles(): array
+    {
+        $files = glob(storage_path('logs/laravel*.log')) ?: [];
+        $list = [];
+        foreach ($files as $path) {
+            if (!is_file($path)) {
+                continue;
+            }
+            $list[] = [
+                'name' => basename($path),
+                'size' => (int) (@filesize($path) ?: 0),
+                'modified' => Carbon::createFromTimestamp(@filemtime($path) ?: time())->toIso8601String(),
+            ];
+        }
+        usort($list, fn ($a, $b) => strcmp($b['modified'], $a['modified']));
+        return $list;
+    }
+
+    private function dirSizeBytes(string $dir): int
+    {
+        if (!is_dir($dir)) {
+            return 0;
+        }
+        return Cache::remember('dirsize:' . md5($dir), 120, function () use ($dir) {
+            $bytes = 0;
+            try {
+                $it = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
+                );
+                foreach ($it as $file) {
+                    if ($file->isFile()) {
+                        $bytes += $file->getSize();
+                    }
+                }
+            } catch (\Throwable $e) {
+                return 0;
+            }
+            return $bytes;
+        });
+    }
+
+    public function changelog()
+    {
+        $changelogPath = base_path('CHANGELOG.md');
+        $raw = File::exists($changelogPath) ? (string) File::get($changelogPath) : '';
+        $updatedAt = File::exists($changelogPath)
+            ? Carbon::createFromTimestamp(File::lastModified($changelogPath))->toIso8601String()
+            : null;
+
+        return Inertia::render('monitoring/changelog', [
+            'releases' => $this->parseChangelog($raw),
+            'rawMarkdown' => $raw,
+            'appVersion' => config('app.version', 'dev'),
+            'updatedAt' => $updatedAt,
+        ]);
+    }
+
+    /**
+     * Parse a Keep a Changelog markdown document into structured releases.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function parseChangelog(string $markdown): array
+    {
+        if (trim($markdown) === '') {
+            return [];
+        }
+
+        $lines = preg_split("/\r\n|\n|\r/", $markdown) ?: [];
+        $compareLinks = [];
+
+        foreach ($lines as $line) {
+            if (preg_match('/^\[([^\]]+)\]:\s*(https?:\/\/\S+)\s*$/', trim($line), $m)) {
+                $compareLinks[trim($m[1])] = trim($m[2]);
+            }
+        }
+
+        $releases = [];
+        $currentRelease = null;
+        $currentSection = null;
+        $lastItemIndex = null;
+
+        $flushSection = function () use (&$currentRelease, &$currentSection, &$lastItemIndex) {
+            if ($currentRelease !== null && $currentSection !== null) {
+                $currentRelease['sections'][] = $currentSection;
+            }
+            $currentSection = null;
+            $lastItemIndex = null;
+        };
+
+        $flushRelease = function () use (&$releases, &$currentRelease, $flushSection) {
+            $flushSection();
+            if ($currentRelease !== null) {
+                $releases[] = $currentRelease;
+            }
+            $currentRelease = null;
+        };
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+
+            // Release heading: ## [v1.3.2] — 2027-01-01
+            if (preg_match('/^##\s+\[([^\]]+)\](?:\s*[—–-]\s*(.+))?$/u', $trimmed, $m)) {
+                $flushRelease();
+                $version = trim($m[1]);
+                $currentRelease = [
+                    'version' => $version,
+                    'date' => isset($m[2]) ? trim($m[2]) : null,
+                    'meta' => null,
+                    'compareUrl' => $compareLinks[$version] ?? null,
+                    'sections' => [],
+                ];
+                continue;
+            }
+
+            if ($currentRelease === null) {
+                continue;
+            }
+
+            // Skip horizontal rules & link reference definitions
+            if ($trimmed === '---' || preg_match('/^\[[^\]]+\]:\s*https?:\/\//', $trimmed)) {
+                continue;
+            }
+
+            // Section heading: ### Added / ### Fixed / ### Changed
+            if (preg_match('/^###\s+(.+)$/', $trimmed, $m)) {
+                $flushSection();
+                $currentSection = [
+                    'title' => trim($m[1]),
+                    'items' => [],
+                ];
+                continue;
+            }
+
+            // Italic meta line directly under release heading
+            if ($currentSection === null && preg_match('/^\*(.+)\*$/', $trimmed, $m)) {
+                $currentRelease['meta'] = $currentRelease['meta']
+                    ? $currentRelease['meta'] . ' · ' . trim($m[1])
+                    : trim($m[1]);
+                continue;
+            }
+
+            // Nested bullet (indented by 2+ spaces)
+            if ($currentSection !== null && $lastItemIndex !== null && preg_match('/^\s{2,}[-*]\s+(.+)$/', $line, $m)) {
+                $currentSection['items'][$lastItemIndex]['details'][] = trim($m[1]);
+                continue;
+            }
+
+            // Top-level bullet
+            if ($currentSection !== null && preg_match('/^[-*]\s+(.+)$/', $trimmed, $m)) {
+                $currentSection['items'][] = [
+                    'text' => trim($m[1]),
+                    'details' => [],
+                ];
+                $lastItemIndex = count($currentSection['items']) - 1;
+            }
+        }
+
+        $flushRelease();
+
+        return $releases;
     }
 
     /**

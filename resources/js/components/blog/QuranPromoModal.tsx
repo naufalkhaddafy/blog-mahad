@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight, Bell, BookOpen, ShieldCheck, SmartphoneNfc, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GoldDivider } from './GoldDivider';
@@ -9,17 +9,19 @@ import { GoldDivider } from './GoldDivider';
 const ACTIVE_PROMO = 'whatsapp' as 'quran' | 'whatsapp' | 'none';
 
 export const QuranPromoModal = () => {
+    const { site_settings } = usePage<{ site_settings?: { quran_promo_enabled?: string } }>().props;
+    const isEnabledBySettings = site_settings?.quran_promo_enabled !== '0';
     const [open, setOpen] = useState(false);
 
     useEffect(() => {
-        if (ACTIVE_PROMO === 'none') return;
+        if (ACTIVE_PROMO === 'none' || !isEnabledBySettings) return;
 
         const dismissed = sessionStorage.getItem(`${ACTIVE_PROMO}-promo-dismissed`);
         if (!dismissed) {
             const timer = setTimeout(() => setOpen(true), 2200);
             return () => clearTimeout(timer);
         }
-    }, []);
+    }, [isEnabledBySettings]);
 
     const dismiss = () => {
         setOpen(false);
@@ -28,7 +30,7 @@ export const QuranPromoModal = () => {
         }
     };
 
-    if (ACTIVE_PROMO === 'none') return null;
+    if (ACTIVE_PROMO === 'none' || !isEnabledBySettings) return null;
 
     return (
         <Dialog

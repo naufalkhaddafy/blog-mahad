@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useRadioEcho } from '@/hooks/useRadioEcho';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -22,7 +23,7 @@ import {
     Trash2,
     TrendingUp,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -120,6 +121,26 @@ export default function Dashboard({
 }) {
     const { auth, app_version } = usePage<SharedData & { app_version?: string }>().props;
     const [loading, setLoading] = useState(false);
+    const [liveChannels, setLiveChannels] = useState<ChannelStatusItem[]>(channelStatuses);
+
+    useEffect(() => {
+        setLiveChannels(channelStatuses);
+    }, [channelStatuses]);
+
+    useRadioEcho((payload) => {
+        setLiveChannels((prev) =>
+            prev.map((ch) =>
+                ch.id === payload.id
+                    ? {
+                          ...ch,
+                          status: payload.status,
+                          listeners: payload.listeners,
+                          songtitle: payload.songtitle ?? payload.servertitle ?? ch.songtitle,
+                      }
+                    : ch,
+            ),
+        );
+    });
 
     const maxDailyViews = dailyVisits.length > 0 ? Math.max(...dailyVisits.map((d) => d.total_views)) : 1;
 
@@ -152,7 +173,7 @@ export default function Dashboard({
     const totalDisk = serverHealth?.disk_total_bytes || 1;
     const usedDisk = serverHealth ? Math.max(0, totalDisk - serverHealth.disk_free_bytes) : 0;
     const usedPct = serverHealth ? Math.min(100, Math.round((usedDisk / totalDisk) * 100)) : 0;
-    const totalListeners = channelStatuses.reduce((sum, ch) => sum + (ch.listeners || 0), 0);
+    const totalListeners = liveChannels.reduce((sum, ch) => sum + (ch.listeners || 0), 0);
 
     const kpis = [
         {
@@ -373,8 +394,8 @@ export default function Dashboard({
                         </CardHeader>
                         <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-0">
                             <div className="space-y-2">
-                                {channelStatuses.length > 0 ? (
-                                    channelStatuses.map((ch) => {
+                                {liveChannels.length > 0 ? (
+                                    liveChannels.map((ch) => {
                                         const isLive = ch.status === 'live';
                                         return (
                                             <div

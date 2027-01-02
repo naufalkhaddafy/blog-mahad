@@ -1,3 +1,4 @@
+import { AnnouncementBar } from '@/components/blog/AnnouncementBar';
 import { BlogToaster } from '@/components/blog/BlogToaster';
 import { ContentBottomFix } from '@/components/blog/ContentBottomFix';
 import { Footer } from '@/components/blog/Footer';
@@ -18,8 +19,9 @@ const BlogLayout = ({
     return (
         <BookmarkProvider>
             <RadioProvider>
-                <div className="bg-background text-foreground relative flex min-h-screen flex-col">
-                    <header className="border-border/80 bg-background/85 sticky top-0 z-30 border-b backdrop-blur-md">
+                <div className="bg-background text-foreground relative flex min-h-screen flex-col overflow-x-clip">
+                    <header className="border-border/80 bg-background/85 sticky top-0 z-30 overflow-x-clip border-b backdrop-blur-md">
+                        <AnnouncementBar />
                         <Navbar />
                     </header>
 

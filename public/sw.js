@@ -37,15 +37,25 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
     const req = e.request;
+
+    // Only intercept same-origin GET page navigations.
+    // Never hijack API calls, Inertia XHR, POST/PUT/DELETE, cross-origin, or Vite HMR assets.
+    if (req.method !== 'GET' || req.mode !== 'navigate') {
+        return;
+    }
+
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) {
+        return;
+    }
+
     e.respondWith(
-        fetch(req).catch(() => {
-            if (req.mode === 'navigate') {
-                return new Response(OFFLINE_HTML, {
+        fetch(req).catch(
+            () =>
+                new Response(OFFLINE_HTML, {
                     status: 503,
                     headers: { 'Content-Type': 'text/html; charset=utf-8' },
-                });
-            }
-            return new Response('Offline', { status: 503 });
-        }),
+                }),
+        ),
     );
 });

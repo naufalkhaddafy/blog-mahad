@@ -1,12 +1,13 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useRadioEcho } from '@/hooks/useRadioEcho';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
-import { AudioLines, ExternalLink, Radio, RefreshCw, Users, WifiOff } from 'lucide-react';
-import { useState } from 'react';
+import { AudioLines, ExternalLink, Radio, RefreshCw, Users, Wifi, WifiOff } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -99,13 +100,53 @@ function ChannelLogo({
 
 export default function LiveStream({ channels }: { channels: ChannelStats[] }) {
     const [refreshing, setRefreshing] = useState(false);
+    const [liveChannels, setLiveChannels] = useState<ChannelStats[]>(channels);
+
+    useEffect(() => {
+        setLiveChannels(channels);
+    }, [channels]);
 
     const isChannelLive = (channel: ChannelStats) => channel.channel_status === 'live' || channel.streamstatus === 1;
     const isChannelOffline = (channel: ChannelStats) =>
         !isChannelLive(channel) && Boolean(channel.is_offline || /offline/i.test(channel.songtitle ?? ''));
 
-    const liveCount = channels.filter(isChannelLive).length;
-    const totalListeners = channels.reduce((sum, ch) => sum + (isChannelOffline(ch) ? 0 : ch.currentlisteners ?? 0), 0);
+    const sortChannels = useCallback((list: ChannelStats[]) => {
+        const rank = (ch: ChannelStats) =>
+            ch.channel_status === 'live' || ch.streamstatus === 1
+                ? 0
+                : ch.is_offline || /offline/i.test(ch.songtitle ?? '')
+                  ? 2
+                  : 1;
+        return [...list].sort((a, b) => {
+            const r = rank(a) - rank(b);
+            if (r !== 0) return r;
+            const l = (b.currentlisteners ?? 0) - (a.currentlisteners ?? 0);
+            if (l !== 0) return l;
+            return a.channel_name.localeCompare(b.channel_name);
+        });
+    }, []);
+
+    const wsState = useRadioEcho((payload) => {
+        setLiveChannels((prev) =>
+            sortChannels(
+                prev.map((ch) =>
+                    ch.id === payload.id
+                        ? {
+                              ...ch,
+                              channel_status: payload.status,
+                              currentlisteners: payload.listeners,
+                              servertitle: payload.servertitle ?? ch.servertitle,
+                              songtitle: payload.songtitle ?? ch.songtitle,
+                              is_offline: payload.isOffline,
+                          }
+                        : ch,
+                ),
+            ),
+        );
+    });
+
+    const liveCount = liveChannels.filter(isChannelLive).length;
+    const totalListeners = liveChannels.reduce((sum, ch) => sum + (isChannelOffline(ch) ? 0 : ch.currentlisteners ?? 0), 0);
 
     const handleRefresh = () => {
         setRefreshing(true);
@@ -129,9 +170,20 @@ export default function LiveStream({ channels }: { channels: ChannelStats[] }) {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Badge
+                            variant="outline"
+                            className={cn(
+                                'gap-1.5 px-2.5 py-1 text-xs font-medium',
+                                wsState === 'connected' && 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+                            )}
+                            title={`Status WebSocket: ${wsState}`}
+                        >
+                            {wsState === 'connected' ? <Wifi className="size-3.5" /> : <WifiOff className="size-3.5 opacity-60" />}
+                            {wsState === 'connected' ? 'Realtime' : wsState === 'connecting' ? 'Connecting...' : 'Offline WS'}
+                        </Badge>
                         <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs font-medium">
                             <Radio className="size-3.5 text-primary" />
-                            {channels.length} Aktif
+                            {liveChannels.length} Aktif
                         </Badge>
                         <Badge
                             variant="outline"
@@ -161,7 +213,7 @@ export default function LiveStream({ channels }: { channels: ChannelStats[] }) {
                     </div>
                 </div>
 
-                {channels.length === 0 ? (
+                {liveChannels.length === 0 ? (
                     <Card className="border-dashed">
                         <CardContent className="flex flex-col items-center justify-center gap-3 py-14 text-center">
                             <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -175,7 +227,7 @@ export default function LiveStream({ channels }: { channels: ChannelStats[] }) {
                     </Card>
                 ) : (
                     <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                        {channels.map((channel) => {
+                        {liveChannels.map((channel) => {
                             const isLive = isChannelLive(channel);
                             const isOffline = isChannelOffline(channel);
                             const imageUrl = resolveImageUrl(channel.channel_image);

@@ -86,6 +86,19 @@ class RecordingController extends Controller
             abort(404, 'Audio file not found.');
         }
 
+        // Count play once per range start (avoid inflating on seek chunks)
+        $range = (string) request()->header('Range', '');
+        if ($range === '' || str_starts_with($range, 'bytes=0-')) {
+            try {
+                $cacheKey = 'rec:played:' . $recording->id . ':' . md5((string) request()->ip());
+                if (\Illuminate\Support\Facades\Cache::add($cacheKey, 1, 300)) {
+                    $recording->increment('play_count');
+                }
+            } catch (\Throwable $e) {
+                // Ignore counter failures
+            }
+        }
+
         return response()->file($path);
     }
 
@@ -181,6 +194,7 @@ class RecordingController extends Controller
         $recording->update($payload);
 
         PublicCache::flush();
+        \App\Models\ActivityLog::record('recording.update', 'Memperbarui rekaman: ' . $recording->title, 'Recording', $recording->id);
         flashMessage('Success', 'Berhasil memperbarui data rekaman.');
 
         return back();
@@ -192,9 +206,12 @@ class RecordingController extends Controller
             Storage::disk('public')->delete($recording->file_path);
         }
 
+        $recTitle = $recording->title;
+        $recId = $recording->id;
         $recording->delete();
 
         PublicCache::flush();
+        \App\Models\ActivityLog::record('recording.delete', 'Menghapus rekaman: ' . $recTitle, 'Recording', $recId);
         flashMessage('Success', 'Berhasil menghapus rekaman.');
 
         return back();
@@ -236,6 +253,7 @@ class RecordingController extends Controller
 
         PublicCache::flush();
         $label = $request->boolean('is_published') ? 'mempublikasikan' : 'menyembunyikan';
+        \App\Models\ActivityLog::record('recording.bulk_publish', "Berhasil {$label} {$count} rekaman", 'Recording');
         flashMessage('Success', "Berhasil {$label} {$count} rekaman.");
 
         return back();

@@ -15,14 +15,19 @@ import {
     Activity,
     Airplay,
     AudioLines,
+    CalendarDays,
     DatabaseBackup,
     FolderTree,
     Gauge,
+    HeartPulse,
+    History,
     LayoutGrid,
     MessageCircleQuestion,
     Newspaper,
     Radio,
+    ScrollText,
     Server,
+    Settings,
     Tags,
     Users,
 } from 'lucide-react';
@@ -76,6 +81,11 @@ const radioMenu: NavItem[] = [
         url: '/recordings',
         icon: Airplay,
     },
+    {
+        title: 'Jadwal Kajian',
+        url: '/schedules',
+        icon: CalendarDays,
+    },
 ];
 
 const systemMenu: NavItem[] = [
@@ -85,14 +95,34 @@ const systemMenu: NavItem[] = [
         icon: Activity,
     },
     {
+        title: 'Status Layanan',
+        url: '/system-health',
+        icon: HeartPulse,
+    },
+    {
         title: 'System Logs',
         url: '/log',
         icon: Server,
     },
     {
+        title: 'Activity Log',
+        url: '/activity-logs',
+        icon: ScrollText,
+    },
+    {
         title: 'Backup & Restore',
         url: '/backup',
         icon: DatabaseBackup,
+    },
+    {
+        title: 'Changelog',
+        url: '/changelog',
+        icon: History,
+    },
+    {
+        title: 'Pengaturan Situs',
+        url: '/settings/site',
+        icon: Settings,
     },
     {
         title: 'Horizon Queue',
@@ -144,19 +174,29 @@ export function AppSidebar() {
                 <NavMain items={mainNavItems} title="Platform" />
                 <NavMain items={blogItems} title="Blog" />
                 <NavMain items={radioMenu} title="Radio" />
-                <NavMain items={systemMenu.filter((item) => isSuperAdmin || (item.url !== '/log' && item.url !== '/backup' && item.url !== '/horizon'))} title="Sistem" />
+                <NavMain
+                    items={systemMenu.filter(
+                        (item) =>
+                            isSuperAdmin ||
+                            !['/log', '/system-health', '/activity-logs', '/backup', '/horizon'].includes(item.url),
+                    )}
+                    title="Sistem"
+                />
             </SidebarContent>
 
             <SidebarFooter>
                 {isSuperAdmin && <NavFooter items={footerNavItems} className="mt-auto" />}
                 <NavUser />
                 {app_version && (
-                    <div className="text-muted-foreground flex items-center justify-between border-t px-2 pt-2 text-[11px] group-data-[collapsible=icon]:hidden">
+                    <Link
+                        href="/changelog"
+                        className="text-muted-foreground hover:text-foreground flex items-center justify-between border-t px-2 pt-2 text-[11px] transition-colors group-data-[collapsible=icon]:hidden"
+                    >
                         <span>Versi</span>
                         <span className="bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold">
                             {app_version}
                         </span>
-                    </div>
+                    </Link>
                 )}
             </SidebarFooter>
         </Sidebar>

@@ -24,7 +24,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { id } from 'date-fns/locale';
-import { Activity, BarChart, Download, Globe, MonitorPlay, Users } from 'lucide-react';
+import { Activity, BarChart, Download, FolderTree, Globe, Headphones, MonitorPlay, Users } from 'lucide-react';
 import { useState } from 'react';
 import { DateRange } from 'react-day-picker';
 import { BrowserChart, BrowserStat, DailyVisit, DeviceChart, parseLocalDate, TrafficChart } from './Partials/VisitorCharts';
@@ -34,6 +34,21 @@ interface Stat {
     todayPageVisits: number;
     totalUniqueVisitors: number;
     todayUniqueVisitors: number;
+    totalAudioPlays?: number;
+}
+
+interface TopRecording {
+    id: number;
+    title: string;
+    channel_name: string | null;
+    play_count: number;
+    created_at: string | null;
+}
+
+interface CategoryStat {
+    id: number;
+    name: string;
+    posts_count: number;
 }
 
 interface TopPage {
@@ -75,6 +90,8 @@ interface VisitorsProps {
     dailyVisits: DailyVisit[];
     topPages: TopPage[];
     browserStats: BrowserStat[];
+    topRecordings?: TopRecording[];
+    categoryStats?: CategoryStat[];
     recentVisits: PaginatedVisits;
     filters: {
         start_date: string;
@@ -93,7 +110,16 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Visitors({ stats, dailyVisits, topPages, browserStats, recentVisits, filters }: VisitorsProps) {
+export default function Visitors({
+    stats,
+    dailyVisits,
+    topPages,
+    browserStats,
+    topRecordings = [],
+    categoryStats = [],
+    recentVisits,
+    filters,
+}: VisitorsProps) {
     const statCards = [
         {
             title: 'Total View',
@@ -339,6 +365,104 @@ export default function Visitors({ stats, dailyVisits, topPages, browserStats, r
                             </CardContent>
                         </Card>
                     </div>
+                </div>
+
+                {/* Content & Audio Analytics */}
+                <div className="grid min-w-0 gap-5 lg:grid-cols-2 sm:gap-6">
+                    <Card className="min-w-0 overflow-hidden">
+                        <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/60 pb-4">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                                <div className="rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 p-2 text-white shadow-sm">
+                                    <Headphones className="size-4" />
+                                </div>
+                                <div className="min-w-0">
+                                    <CardTitle className="text-base font-semibold">Rekaman Audio Populer</CardTitle>
+                                    <p className="truncate text-xs text-muted-foreground">
+                                        Total {(stats.totalAudioPlays ?? 0).toLocaleString('id-ID')} pemutaran audio tercatat
+                                    </p>
+                                </div>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="pt-4">
+                            {topRecordings.length > 0 ? (
+                                <div className="space-y-3">
+                                    {topRecordings.map((rec, i) => {
+                                        const maxPlay = Math.max(...topRecordings.map((r) => r.play_count), 1);
+                                        const pct = rec.play_count > 0 ? (rec.play_count / maxPlay) * 100 : 0;
+                                        return (
+                                            <div key={rec.id} className="space-y-1">
+                                                <div className="flex items-center justify-between gap-2 text-sm">
+                                                    <span className="flex min-w-0 items-center gap-2">
+                                                        <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-emerald-500/15 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                                                            {i + 1}
+                                                        </span>
+                                                        <span className="truncate font-medium" title={rec.title}>
+                                                            {rec.title}
+                                                        </span>
+                                                    </span>
+                                                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                                                        <strong className="text-foreground">{rec.play_count.toLocaleString('id-ID')}</strong> play
+                                                    </span>
+                                                </div>
+                                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                                                    <div
+                                                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all"
+                                                        style={{ width: `${pct}%` }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="py-10 text-center text-sm text-muted-foreground">
+                                    Belum ada data pemutaran audio rekaman.
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    <Card className="min-w-0 overflow-hidden">
+                        <CardHeader className="flex flex-row items-center gap-2.5 border-b border-border/60 pb-4">
+                            <div className="rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 p-2 text-white shadow-sm">
+                                <FolderTree className="size-4" />
+                            </div>
+                            <div className="min-w-0">
+                                <CardTitle className="text-base font-semibold">Distribusi Artikel per Kategori</CardTitle>
+                                <p className="truncate text-xs text-muted-foreground">Jumlah artikel terpublikasi per topik kajian</p>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="pt-4">
+                            {categoryStats.length > 0 ? (
+                                <div className="space-y-3">
+                                    {categoryStats.map((cat) => {
+                                        const maxCat = Math.max(...categoryStats.map((c) => c.posts_count), 1);
+                                        const pct = (cat.posts_count / maxCat) * 100;
+                                        return (
+                                            <div key={cat.id} className="space-y-1">
+                                                <div className="flex items-center justify-between gap-2 text-sm">
+                                                    <span className="truncate font-medium">{cat.name}</span>
+                                                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                                                        <strong className="text-foreground">{cat.posts_count.toLocaleString('id-ID')}</strong> artikel
+                                                    </span>
+                                                </div>
+                                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                                                    <div
+                                                        className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all"
+                                                        style={{ width: `${pct}%` }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="py-10 text-center text-sm text-muted-foreground">
+                                    Belum ada kategori artikel.
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
                 </div>
 
                 {/* Visitor Data Table */}

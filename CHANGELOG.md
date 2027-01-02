@@ -1,0 +1,157 @@
+# Changelog
+
+Semua perubahan penting pada proyek **Kajian Islam Sangatta (`blog-mahad`)** didokumentasikan di file ini.
+
+Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
+
+> **Catatan Versioning Otomatis:**
+> Tag versi (`vX.Y.Z`) dibuat otomatis oleh GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) berdasarkan format *Conventional Commits* pada branch `main`:
+> - `BREAKING CHANGE:` atau `!:` → **MAJOR** (`X+1.0.0`)
+> - `feat:` → **MINOR** (`X.Y+1.0`)
+> - `fix:` / lainnya → **PATCH** (`X.Y.Z+1`)
+
+---
+
+## [v1.4.0] — 2027-01-02
+
+*Branch: `dev` (menunggu rilis ke `main`)*
+
+### Added
+- **Jadwal Kajian & Dauroh (`/schedules`, `/jadwal-kajian`):**
+  - Manajemen CRUD jadwal kajian dengan tipe `rutin`, `spesial`, dan `dauroh`, toggle aktif, urutan, serta upload poster (otomatis dioptimasi ke **WebP**).
+  - Halaman publik `/jadwal-kajian` dengan filter kategori, pratinjau & unduh poster (`ScheduleDetailDialog`), integrasi **Google Calendar**, dan unduhan pengingat kalender **`.ics`** (RFC 5545, konversi WITA→UTC, `RRULE:FREQ=WEEKLY` untuk kajian rutin, `VALARM -PT30M`).
+  - Tabel jadwal kajian di beranda `/` (maks. 5 jadwal aktif teratas terurut otomatis di WITA) dengan banner countdown langsung ke kajian terdekat (prioritas `dauroh`/`spesial` di atas `rutin`).
+  - Tampilan responsif bebas scroll-X: **list bertumpuk di mobile** + **tabel 4 kolom fokus judul di desktop**; badge jenis/status berada di samping waktu; highlight latar + garis aksen kiri untuk `dauroh`/`spesial` yang belum lewat, dan penanda `Selesai` redup untuk yang sudah lewat.
+  - Menu navbar langsung menuju **Jadwal Kajian** di atas **Info Mahad**.
+- **Announcement Bar Marquee Otomatis (`AnnouncementBar`):**
+  - Menampilkan pengumuman situs manual diikuti hingga 3 kajian terdekat secara berurutan dengan pemisah `◆` dan animasi marquee mulus tanpa celah di semua lebar layar (berhenti saat hover, menghormati `prefers-reduced-motion`, muncul kembali setiap refresh halaman).
+- **Pengaturan Situs Mandiri & AI BYOK (`/settings/site`):**
+  - Halaman mandiri terpisah dari menu Profile Settings untuk mengelola identitas situs, kontak, media sosial, pengumuman beranda, toggle promo Al-Qur'an, dan URL live stream YouTube.
+  - Konfigurasi **AI BYOK** (`super-admin`) terenkripsi (`Crypt::encryptString`) untuk provider **Gemini, OpenAI, Groq, OpenRouter, dan Custom OpenAI-compatible** beserta tombol **Test Koneksi AI**, ekstraksi jadwal kajian dari teks, dan generator ringkasan WhatsApp.
+- **Backup & Restore `.tar.gz` Asinkron (`/backup`):**
+  - Backup berjalan di background queue (`CreateBackupJob` via Horizon) dengan polling status otomatis agar pengguna bisa berpindah halaman.
+  - Format arsip terkompresi `.tar.gz` (`metadata.json`, `database.sql`, folder `public/` dengan opsi `include_recordings`), mendukung restore 1-klik dan upload `.tar.gz`/`.tgz`/`.tar`/legacy `.sql`/`.zip` dengan sanitasi path traversal.
+- **Peningkatan Panel Admin & Monitoring:**
+  - **Changelog Viewer (`/changelog`):** Halaman riwayat rilis di admin dengan filter kategori, pencarian, tampilan raw markdown + salin, serta badge versi yang dapat diklik di footer sidebar.
+  - **Activity Log (`/activity-logs`, `super-admin`):** Audit perubahan penting untuk postingan, rekaman, channel, pengaturan situs, jadwal kajian, backup, dan monitoring.
+  - **Status Layanan & Kontrol Cache (`/system-health`, `super-admin`):** Cek koneksi DB, Redis, Reverb TCP, SSR TCP, failed jobs queue, rincian ukuran disk/backup, tombol Clear Cache, dan Test Webhook n8n.
+  - **Command Palette (`Ctrl+K`) & Notification Bell:** Pencarian cepat lintas konten admin dan lonceng notifikasi dengan penanda sudah dibaca (`localStorage`).
+  - **Upgrade System Logs (`/log`):** Pemilih file log harian, filter level beserta jumlah, pencarian, pewarnaan baris, tab Laravel vs FFmpeg, auto-refresh 10 detik, dan unduh file log.
+  - **Statistik Audio (`play_count`):** Pelacakan jumlah putar rekaman (aman terhadap Range request) serta widget *Rekaman Audio Populer* dan *Distribusi Artikel per Kategori* di `/visitors`.
+  - **Real-time WebSocket di Admin:** Hook `useRadioEcho` di halaman Dashboard dan Live Stream (badge `Realtime`/`Offline WS` & pengurutan otomatis).
+
+### Changed
+- **Optimasi Gambar Konsisten ke WebP:** Upload logo/gambar channel radio (`ChannelController`) kini ikut memakai `ImageUploader::storeOptimized()` (maks. `800px` WebP) sehingga seluruh upload gambar (postingan, banner, poster kajian, dan logo channel) teroptimasi konsisten.
+- **Label Publik:** Mengubah teks `"Berulang mingguan"` → `"Kajian mingguan"` pada dialog detail jadwal dan status `"Rekaman Kajian"` → `"Radio Online"` pada kartu Radio Studio di beranda.
+
+### Fixed
+- **Masalah Login Admin di Dev & Android Chrome:** Perbaikan deteksi HTTPS di `TrustCloudflareIp` (header `CF-Visitor` / `X-Forwarded-Proto`) agar URL form tidak menjadi HTTP (Mixed Content), serta perubahan endpoint submit login ke `/login`.
+- **Layar "Koneksi Terputus" Palsu (`public/sw.js`):** Service Worker dibatasi hanya mencegat navigasi `GET` same-origin agar tidak mengganggu XHR, POST, HMR, atau request lintas domain.
+- **Overflow Horizontal Mobile:** Mengubah elemen pengukur lebar tersembunyi `AnnouncementBar` dari `fixed` menjadi `absolute w-max` di dalam `overflow-hidden`, menambah `overflow-x-clip` pada layout publik & header (tanpa merusak `sticky top-0`), serta `w-full flex-1` pada banner countdown jadwal.
+- **Parsing Changelog & Delete Gambar Lama:** Perbaikan flag `/u` regex UTF-8 pada parser changelog dan tanda kurung kondisi penghapusan gambar lama di `ChannelController::update()`.
+
+---
+
+## [v1.3.2] — 2027-01-01
+
+*Commit: `4ca4efd` · Deploy produksi: `2027-01-01T23:44:44Z`*
+
+### Fixed
+- **Default log rotation harian (`config/logging.php`):** Mengubah default `LOG_STACK` dari `'single'` menjadi `'daily'` (retensi 14 hari), sehingga log tetap berotasi otomatis meskipun variabel belum diset di `.env`.
+- **Idempotent release tagging (`.github/workflows/deploy.yml`):** Menambahkan `git fetch --tags --force` dan pengecekan keberadaan tag/GitHub Release sebelum membuatnya agar rerun workflow tidak gagal dengan error `tag already exists`.
+
+---
+
+## [v1.3.1] — 2027-01-01
+
+*Commit: `e940c45` · Deploy produksi: `2027-01-01T23:30:08Z`*
+
+### Fixed
+- **Error 500 pada halaman System Logs (`/log`):** Mengganti pembacaan file penuh (`file()`) di `MonitoringController::logs()` dengan helper `tailFileLines()` berbasis `fopen`/`fseek` (maks. 1 MB dari akhir file) agar file `laravel.log` berukuran besar tidak menyebabkan *memory exhaustion*.
+- Menambahkan dukungan pembacaan otomatis file rotasi harian `laravel-*.log` terbaru (fallback ke `laravel.log`) serta pembacaan aman `ffmpeg-*.log` (50 baris terakhir per file).
+
+---
+
+## [v1.3.0] — 2027-01-01
+
+*Commit: `fbb47b3`..`bdee457` · Deploy produksi: `2027-01-01T23:07:16Z`*
+
+### Added
+- **Redesign Admin UI & fitur manajemen konten (`fbb47b3`):**
+  - Posts: bulk action, trash/restore, pencarian cepat, dan quick-toggle status.
+  - Recordings: bulk publish rekaman kajian.
+  - Visitors: fitur export data pengunjung ke CSV (`/visitors/export`).
+  - Media uploader dengan dukungan optimasi WebP.
+  - Invalidasi `PublicCache` otomatis saat konten berubah.
+  - Middleware `TrustCloudflareIp` dan konfigurasi `trusted_proxies` Caddyfile agar IP pengunjung asli di balik Cloudflare Tunnel tercatat akurat.
+- **Audio Studio Editor (`bdee457`):**
+  - Editor audio satu ruang di `/recordings/{id}/edit` (`RecordingController::edit`/`update` + `Recordings/Studio.tsx`) untuk mengganti file audio, memilih channel, tanggal rekaman, dan atribut lainnya.
+  - Menyatukan menu dropdown rekaman menjadi satu tautan langsung `Edit di Studio`.
+- **Upgrade Monitoring Live Stream (`bdee457`):**
+  - `/radio/live-stream` sekarang menampilkan **seluruh channel radio yang aktif** (tidak lagi hanya status `live`).
+  - Pembeda visual tegas antara status **LIVE ON AIR**, **REKAMAN / AKTIF**, dan **OFFLINE**, ringkasan jumlah channel & pendengar, tombol Refresh, dan tautan *Buka Stream*.
+  - Pengurutan deterministik: *Live* paling atas, lalu *Aktif/Rekaman* berdasarkan pendengar terbanyak, lalu *Offline*.
+- **Upgrade Chart Visitor Stats (`bdee457`):**
+  - Komponen grafik interaktif baru (`VisitorCharts.tsx`) berbasis SVG + Tailwind tanpa dependensi tambahan.
+  - *Trafik Kunjungan*: toggle **Area** (kurva halus *Page Views* + garis *Visitor Unik*) dan **Bar**, ringkasan total/rata-rata/puncak, serta tooltip hover/tap.
+  - *Demografi Pengunjung*: perbandingan Desktop vs Mobile dengan *ratio bar* & grafik *stacked column*, serta donut chart SVG interaktif untuk distribusi browser.
+
+### Changed
+- **Responsif mobile seluruh panel Admin (`bdee457`):** Perbaikan overflow horizontal dan padding di `app-content`, `app-sidebar-header`, `DataTable`, `ModalUser`, `PreviewModal`, `Backup`, `Banner`, `Channels`, `Categories`, `Tags`, `Users`, dan `Recordings`.
+- **Dashboard (`bdee457`):** Merapikan bar chart kunjungan agar lebih rapat/kompak dengan label adaptif dan bebas overflow.
+
+### Fixed
+- **Logo channel di Live Stream (`bdee457`):** Mengganti banner gelap `object-cover` yang memotong/menghilangkan logo `100×100` dengan avatar `ChannelLogo` (`object-contain`) lengkap dengan fallback ikon `Radio` (`onError`) dan dukungan URL absolut maupun `/storage/...`.
+- **Bug tipe data statistik Visitor (`bdee457`):** Casting integer eksplisit untuk `total_views`, `unique_visitors`, `mobile_views`, `desktop_views`, `browserStats`, dan `topPages` (sebelumnya `SUM()` MySQL mengembalikan string sehingga penjumlahan di legend menjadi penggabungan teks).
+- **Bug parsing tanggal Visitor Stats (`bdee457`):** Menggunakan `parseLocalDate` agar tanggal `YYYY-MM-DD` tidak bergeser hari karena zona waktu UTC.
+- **Race condition cache produksi (`bdee457`):** Menambahkan locking `flock` di `docker/production/docker-entrypoint.sh` (`warm_cache_locked`) dan mekanisme tunggu cache (`wait_for_cache`) pada `queue`/`scheduler` serta `deploy.sh` agar proses `optimize:clear` bersamaan tidak menghapus `routes-v7.php` saat migrasi. *(Sebelumnya menyebabkan auto-rollback percobaan awal `v1.3.0` ke `v1.2.0` pada `22:31:20Z`.)*
+- **Akses SPA ke Audio Studio (`bdee457`):** Mengganti panggilan `route('recordings.*')` dengan URL literal agar tidak terblokir cache Ziggy lama.
+
+---
+
+## [v1.2.0] — 2027-01-01
+
+*Commit: `53f4413`..`9f0f753` · Deploy produksi: `2027-01-01T21:50:45Z`*
+
+### Added
+- **Jadwal Sholat & Kalender Hijriah (`9f0f753`):** Menampilkan jadwal sholat WITA beserta tanggal Masehi dan Hijriah (dengan fallback lokal Android Chrome `53f4413`).
+- **Fitur Audio Kajian (`9f0f753`):** *Sleep timer*, resume posisi pemutaran terakhir, dan filter berdasarkan ustadz.
+- **SEO, Feed & Integrasi AI (`9f0f753`):** RSS feed (`/feed.xml`), `/llms.txt`, *Table of Contents* (TOC) artikel, serta header keamanan HTTP.
+- **Polesan UI Publik (`53f4413`):** Equalizer bars animasi, lightbox poster kajian, tombol floating pengatur ukuran font, accordion audio halus, shimmer emerald, dan notifikasi toast.
+
+### Fixed
+- Perbaikan rendering XML `/feed.xml`, cache URL gambar beranda, dan ekstraksi nama pemateri/ustadz.
+
+---
+
+## [v1.1.0] — 2027-01-01
+
+*Commit: `283eed9`..`1df5cae` · Deploy produksi: `2027-01-01T17:22:22Z`*
+
+### Added
+- **Redesign halaman publik & halaman error (`95a59c6`..`1df5cae`):** Sistem token desain baru (palet kertas/hijau/emas, font heading serif, pola arsitektural Islami), tata letak beranda, daftar/detail artikel, radio, audio, dan footer gelap.
+- **Inertia SSR & SEO (`1df5cae`):** Menjalankan server SSR di produksi untuk perayapan mesin pencari dan pratinjau metadata.
+- **WebSocket Siaran Real-Time (`1df5cae`):** Sinkronisasi judul siaran dan jumlah pendengar melalui Laravel Reverb (`RadioUpdate`).
+- **CI/CD Zero-Touch (`1df5cae`):** Pipeline GitHub Actions dengan build image GHCR, *Semantic Versioning* otomatis, dan auto-rollback jika healthcheck/migrasi gagal.
+- **Lingkungan Dev Docker (`283eed9`..`c75e6c9`):** Nama container & port unik, healthcheck layanan, dan dukungan HMR Vite.
+
+---
+
+## [v1.0] — 2025-03-25
+
+*Commit awal bertag: `0f9ba6e` (mencakup riwayat awal hingga `7b2dccc` sebelum migrasi SemVer `v1.1.0`)*
+
+### Added
+- Rilis awal platform blog, siaran radio streaming, dan perekaman kajian otomatis (FFmpeg).
+- Fitur dasar manajemen postingan, kategori, tag, banner, channel radio, pengguna, backup, dan monitoring.
+- Penambahan fitur bulk delete & filter baris (`2d8d060`), perbaikan rekaman duplikat (`bca1ba3`), dan tombol hentikan rekaman (`7b2dccc`).
+
+---
+
+[v1.4.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.3.2...v1.4.0
+[v1.3.2]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.3.1...v1.3.2
+[v1.3.1]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.3.0...v1.3.1
+[v1.3.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.2.0...v1.3.0
+[v1.2.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.1.0...v1.2.0
+[v1.1.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.0...v1.1.0
+[v1.0]: https://github.com/naufalkhaddafy/blog-mahad/releases/tag/v1.0

@@ -35,20 +35,13 @@ interface NavItem {
 
 const dataNav: NavItem[] = [
     { name: 'Beranda', url: '/', submenu: [] },
+    { name: 'Jadwal Kajian', url: '/jadwal-kajian', submenu: [] },
     {
         name: 'Info Mahad',
         url: '',
         submenu: [
             { name: 'Berita & Info Mahad', url: '/belajar-islam?category=info-mahad' },
             { name: 'Alamat & Kontak', url: '/#kontak' },
-        ],
-    },
-    {
-        name: 'Info Kajian',
-        url: '',
-        submenu: [
-            { name: 'Info Taklim', url: '/belajar-islam?category=info-taklim' },
-            { name: 'Info Dauroh', url: '/belajar-islam?category=info-dauroh' },
         ],
     },
     {

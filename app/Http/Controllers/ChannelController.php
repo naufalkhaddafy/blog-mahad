@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ChannelRequest;
 use App\Http\Resources\ChannelResource;
 use App\Models\Channel;
+use App\Support\ImageUploader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -21,16 +22,19 @@ class ChannelController extends Controller
 
     public function store(ChannelRequest $request)
     {
-        $fileName = $request->file('image') ? str()->slug($request->name) . '.' . $request->file('image')->getClientOriginalExtension() : '';
+        $imagePath = $request->hasFile('image')
+            ? ImageUploader::storeOptimized($request->file('image'), 'images/channel', $request->name, 800)
+            : $request->image;
 
-        Channel::create([
+        $channel = Channel::create([
             'name' => $request->name,
             'description' => $request->description,
             'url' => $request->url,
             'status' => $request->status,
-            'image' => $request->file('image') ? $request->file('image')->storeAs('images/channel', $fileName, 'public') : $request->image,
+            'image' => $imagePath,
         ]);
 
+        \App\Models\ActivityLog::record('channel.create', 'Menambahkan channel: ' . $channel->name, 'Channel', $channel->id);
         flashMessage('Success', 'Berhasil Menambahkan Channel');
 
         return back();
@@ -40,18 +44,20 @@ class ChannelController extends Controller
     {
         $urlValidate = filter_var($request->image, FILTER_VALIDATE_URL) !== false;
 
-        if ($request->hasFile('image') || $urlValidate  && !empty($channel->image) && Storage::disk('public')->exists($channel->image)) {
+        if (($request->hasFile('image') || $urlValidate) && !empty($channel->image) && Storage::disk('public')->exists($channel->image)) {
             Storage::disk('public')->delete($channel->image);
         }
 
-        $fileName = $request->file('image') ? str()->slug($request->name) . '.' . $request->file('image')->getClientOriginalExtension() : '';
+        $imagePath = $request->hasFile('image')
+            ? ImageUploader::storeOptimized($request->file('image'), 'images/channel', $request->name, 800)
+            : ($urlValidate ? $request->image : $channel->image);
 
         $channel->update([
             'name' => $request->name,
             'description' => $request->description,
             'url' => $request->url,
             'status' => $request->status,
-            'image' => $request->file('image') ? $request->file('image')->storeAs('images/channel', $fileName, 'public') : ($urlValidate ? $request->image : $channel->image),
+            'image' => $imagePath,
         ]);
 
         flashMessage('Success', 'Berhasil Mengubah Channel');
@@ -73,7 +79,16 @@ class ChannelController extends Controller
 
     public function status(Request $request)
     {
-        Channel::find($request->id)->update(['status' => $request->status]);
+        $channel = Channel::find($request->id);
+        if ($channel) {
+            $channel->update(['status' => $request->status]);
+            \App\Models\ActivityLog::record(
+                'channel.status',
+                "Mengubah status channel {$channel->name} menjadi {$request->status}",
+                'Channel',
+                $channel->id,
+            );
+        }
 
         flashMessage('Success', "Berhasil mengubah Channel Radio");
 

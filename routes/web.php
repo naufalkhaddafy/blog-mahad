@@ -32,6 +32,8 @@ Route::middleware([\App\Http\Middleware\TrackPageVisit::class])->group(function 
     Route::get('/belajar-islam', [BlogController::class, 'list'])->name('blog.list');
     Route::get('/radio-online', [RadioController::class, 'index']);
     Route::get('/audio', [RecordingController::class, 'publicIndex'])->name('audio');
+    Route::get('/jadwal-kajian', [\App\Http\Controllers\KajianScheduleController::class, 'publicIndex'])->name('schedules.public');
+    Route::get('/jadwal-kajian/{schedule}/ics', [\App\Http\Controllers\KajianScheduleController::class, 'downloadIcs'])->name('schedules.ics');
     Route::get('/al-quran', [BlogController::class, 'quran'])->name('quran');
 });
 
@@ -46,9 +48,21 @@ Route::get('/api/search', [BlogController::class, 'search'])
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('api/admin/search', [\App\Http\Controllers\AdminUtilityController::class, 'search'])->name('admin.search');
+    Route::get('api/admin/notifications', [\App\Http\Controllers\AdminUtilityController::class, 'notifications'])->name('admin.notifications');
     Route::get('visitors', [\App\Http\Controllers\MonitoringController::class, 'visitors'])->name('monitoring.visitors');
     Route::get('visitors/export', [\App\Http\Controllers\MonitoringController::class, 'exportVisitors'])->name('monitoring.visitors.export');
     Route::get('log', [\App\Http\Controllers\MonitoringController::class, 'logs'])->name('monitoring.logs')->middleware('role:super-admin');
+    Route::get('log/download', [\App\Http\Controllers\MonitoringController::class, 'downloadLog'])->name('monitoring.logs.download')->middleware('role:super-admin');
+    Route::get('system-health', [\App\Http\Controllers\MonitoringController::class, 'health'])->name('monitoring.health')->middleware('role:super-admin');
+    Route::post('system-health/clear-cache', [\App\Http\Controllers\MonitoringController::class, 'clearCache'])->name('monitoring.health.clear-cache')->middleware('role:super-admin');
+    Route::post('system-health/test-webhook', [\App\Http\Controllers\MonitoringController::class, 'testWebhook'])->name('monitoring.health.test-webhook')->middleware('role:super-admin');
+    Route::get('activity-logs', [\App\Http\Controllers\MonitoringController::class, 'activities'])->name('monitoring.activities')->middleware('role:super-admin');
+    Route::get('changelog', [\App\Http\Controllers\MonitoringController::class, 'changelog'])->name('monitoring.changelog');
+    Route::post('schedules/ai/parse', [\App\Http\Controllers\KajianScheduleController::class, 'parseWithAi'])->name('schedules.ai.parse');
+    Route::post('schedules/ai/summary', [\App\Http\Controllers\KajianScheduleController::class, 'summaryWithAi'])->name('schedules.ai.summary');
+    Route::resource('schedules', \App\Http\Controllers\KajianScheduleController::class)->except('create', 'show', 'edit');
+    Route::post('schedules/{schedule}/toggle', [\App\Http\Controllers\KajianScheduleController::class, 'toggle'])->name('schedules.toggle');
     Route::resource('category', CategoryController::class)->except('show', 'edit', 'create');
     Route::post('/posts/autosave/{post?}', [PostController::class, 'autosave'])->name('posts.autosave');
     Route::post('/posts/bulk-action', [PostController::class, 'bulkAction'])->name('posts.bulk-action');
@@ -72,10 +86,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Backup & Restore (super-admin only)
     Route::middleware('role:super-admin')->group(function () {
         Route::get('backup', [BackupController::class, 'index'])->name('backup.index');
+        Route::get('backup/status', [BackupController::class, 'status'])->name('backup.status');
         Route::post('backup/create', [BackupController::class, 'createBackup'])->name('backup.create');
         Route::get('backup/download/{folder}/{type}', [BackupController::class, 'download'])->name('backup.download');
         Route::post('backup/restore-database', [BackupController::class, 'restoreDatabase'])->name('backup.restore-database');
         Route::post('backup/restore-images', [BackupController::class, 'restoreImages'])->name('backup.restore-images');
+        Route::post('backup/restore-archive', [BackupController::class, 'restoreArchive'])->name('backup.restore-archive');
+        Route::post('backup/restore-existing/{folder}', [BackupController::class, 'restoreExisting'])->name('backup.restore-existing');
         Route::delete('backup/{folder}', [BackupController::class, 'delete'])->name('backup.delete');
     });
 });

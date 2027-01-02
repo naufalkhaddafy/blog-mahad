@@ -15,6 +15,7 @@ services:
             start_period: 60s
         volumes:
             - .:/app
+            - /mnt/hdd500/blog-mahad-recordings:/app/storage/app/public/recordings
         # Auto install, migrate, then start Octane in watch mode
         command: sh -c "git config --global --add safe.directory /app && composer install && php artisan migrate --force && exec frankenphp php-server -r /app/public"
         ports:
@@ -100,6 +101,7 @@ services:
         command: php artisan horizon
         volumes:
             - .:/app
+            - /mnt/hdd500/blog-mahad-recordings:/app/storage/app/public/recordings
         env_file:
             - .env
         depends_on:
