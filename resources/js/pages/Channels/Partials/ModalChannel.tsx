@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { channelParams } from '@/hooks/useRadio';
 import { useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 export const ModalDeleteChannel = ({ channel }: { channel: channelParams }) => {
@@ -36,7 +36,8 @@ export const ModalDeleteChannel = ({ channel }: { channel: channelParams }) => {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <button className="hover:bg-secondary w-full rounded-sm px-2 py-1 text-start text-sm text-red-500">
+                <button className="hover:bg-secondary flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm text-red-500">
+                    <Trash2 className="size-3.5" />
                     Hapus
                 </button>
             </DialogTrigger>

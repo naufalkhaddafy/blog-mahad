@@ -34,8 +34,24 @@ import AppLayout from '@/layouts/app-layout';
 import { BreadcrumbItem } from '@/types';
 // @ts-ignore
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { MoreHorizontal, Disc } from 'lucide-react';
+import { BookOpen, Clock, Disc, Headphones, MapPin, MoreHorizontal, Radio, UserRound } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
+
+const TYPE_BADGE_MAP: Record<string, { label: string; className: string }> = {
+    dauroh: { label: 'Dauroh', className: 'border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300' },
+    khutbah: { label: 'Khutbah', className: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
+    tahsin: { label: 'Tahsin', className: 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300' },
+    spesial: { label: 'Spesial', className: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300' },
+    rutin: { label: 'Rutin', className: 'border-primary/35 bg-primary/10 text-primary' },
+};
+
+const formatDurationShort = (seconds?: number | null) => {
+    if (!seconds || seconds <= 0) return null;
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    if (h > 0) return `${h}j ${m}m`;
+    return `${m} mnt`;
+};
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -44,7 +60,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; channels?: any[]; filters?: any }) => {
+const Index = ({ recordings, channels = [], speakers = [], filters = {} }: { recordings: any; channels?: any[]; speakers?: string[]; filters?: any }) => {
     const { errors } = usePage().props;
     const items = recordings?.data || [];
     const paginationData = recordings;
@@ -133,6 +149,8 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
 
     const [filterSearch, setFilterSearch] = useState(filters?.search || '');
     const [filterPublished, setFilterPublished] = useState(filters?.is_published || '');
+    const [filterType, setFilterType] = useState(filters?.type || '');
+    const [filterSpeaker, setFilterSpeaker] = useState(filters?.speaker || '');
     const [filterDate, setFilterDate] = useState(filters?.date || '');
     const [filterPerPage, setFilterPerPage] = useState(filters?.per_page?.toString() || '10');
 
@@ -146,19 +164,23 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
 
         const timeout = setTimeout(() => {
             router.get('/recordings', {
-                search: filterSearch,
-                is_published: filterPublished,
-                date: filterDate,
+                search: filterSearch || undefined,
+                is_published: filterPublished || undefined,
+                type: filterType || undefined,
+                speaker: filterSpeaker || undefined,
+                date: filterDate || undefined,
                 per_page: filterPerPage,
             }, { preserveState: true, preserveScroll: true, replace: true });
         }, 300);
 
         return () => clearTimeout(timeout);
-    }, [filterSearch, filterPublished, filterDate, filterPerPage]);
+    }, [filterSearch, filterPublished, filterType, filterSpeaker, filterDate, filterPerPage]);
 
     const clearFilters = () => {
         setFilterSearch('');
         setFilterPublished('');
+        setFilterType('');
+        setFilterSpeaker('');
         setFilterDate('');
         setFilterPerPage('10');
         router.get('/recordings');
@@ -493,13 +515,14 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
 
                     <div className="bg-muted/35 mb-4 grid grid-cols-1 gap-2 rounded-lg border p-2.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
                         <Input
-                            placeholder="Cari judul rekaman..."
+                            placeholder="Cari judul, ustadz, kitab, atau lokasi..."
                             className="bg-background h-9 w-full sm:col-span-2 lg:w-auto lg:flex-1 lg:min-w-[220px]"
                             value={filterSearch}
                             onChange={(e) => setFilterSearch(e.target.value)}
                         />
                         <select
-                            className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1.5 text-sm lg:w-40"
+                            aria-label="Filter Status Publish"
+                            className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1.5 text-sm lg:w-36"
                             value={filterPublished}
                             onChange={(e) => setFilterPublished(e.target.value)}
                         >
@@ -507,14 +530,39 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                             <option value="1">Published</option>
                             <option value="0">Draft</option>
                         </select>
+                        <select
+                            aria-label="Filter Tipe Kajian"
+                            className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1.5 text-sm lg:w-32"
+                            value={filterType}
+                            onChange={(e) => setFilterType(e.target.value)}
+                        >
+                            <option value="">Semua Tipe</option>
+                            <option value="rutin">Rutin</option>
+                            <option value="dauroh">Dauroh</option>
+                            <option value="khutbah">Khutbah</option>
+                            <option value="tahsin">Tahsin</option>
+                            <option value="spesial">Spesial</option>
+                        </select>
+                        <select
+                            aria-label="Filter Pemateri"
+                            className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1.5 text-sm lg:max-w-[210px]"
+                            value={filterSpeaker}
+                            onChange={(e) => setFilterSpeaker(e.target.value)}
+                        >
+                            <option value="">Semua Pemateri</option>
+                            {speakers.map((sp) => (
+                                <option key={sp} value={sp}>{sp}</option>
+                            ))}
+                        </select>
                         <Input
                             type="date"
-                            className="bg-background h-9 w-full lg:w-[160px]"
+                            className="bg-background h-9 w-full lg:w-[155px]"
                             value={filterDate}
                             onChange={(e) => setFilterDate(e.target.value)}
                         />
                         <select
-                            className="border-input bg-background flex h-9 w-full rounded-md border px-2.5 py-1.5 text-sm lg:w-[80px]"
+                            aria-label="Jumlah per halaman"
+                            className="border-input bg-background flex h-9 w-full rounded-md border px-2.5 py-1.5 text-sm lg:w-[76px]"
                             value={filterPerPage}
                             onChange={(e) => setFilterPerPage(e.target.value)}
                         >
@@ -523,7 +571,7 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                             <option value="50">50</option>
                             <option value="100">100</option>
                         </select>
-                        {(filterSearch !== '' || filterPublished !== '' || filterDate !== '' || filterPerPage !== '10') && (
+                        {(filterSearch !== '' || filterPublished !== '' || filterType !== '' || filterSpeaker !== '' || filterDate !== '' || filterPerPage !== '10') && (
                             <Button variant="ghost" size="sm" className="w-fit" onClick={clearFilters}>
                                 Reset Filter
                             </Button>
@@ -572,14 +620,19 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                             <TableBody>
                                 {items.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="text-center text-gray-500 h-32">
+                                        <TableCell colSpan={6} className="text-muted-foreground h-32 text-center">
                                             Belum ada rekaman yang tersedia. Rekaman akan otomatis muncul ketika ada radio yang selesai siaran (Live).
                                         </TableCell>
                                     </TableRow>
                                 ) : (
-                                    items.map((item: any, index: number) => (
-                                        <TableRow key={index}>
-                                            <TableCell className="text-center">
+                                    items.map((item: any) => {
+                                        const typeMeta = TYPE_BADGE_MAP[item.type || 'rutin'] || TYPE_BADGE_MAP.rutin;
+                                        const durLabel = formatDurationShort(item.duration);
+                                        const dateStr = item.recorded_at || item.created_at;
+                                        const hasStructuredMeta = Boolean(item.speaker || item.kitab || item.location);
+                                        return (
+                                        <TableRow key={item.id} className="align-top">
+                                            <TableCell className="pt-4 text-center">
                                                 <input
                                                     type="checkbox"
                                                     className="cursor-pointer rounded border-gray-300 text-red-600 focus:ring-red-500"
@@ -587,56 +640,120 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                                                     onChange={(e) => toggleSelect(item.id, e.target.checked)}
                                                 />
                                             </TableCell>
-                                            <TableCell className="text-center">
-                                                <Disc size={20} className={item.status === 'recording' ? 'animate-spin text-red-500 mx-auto' : 'text-gray-400 mx-auto'} />
+                                            <TableCell className="pt-4 text-center">
+                                                <Disc size={18} className={item.status === 'recording' ? 'mx-auto animate-spin text-red-500' : 'text-muted-foreground mx-auto'} />
                                             </TableCell>
-                                            <TableCell>
-                                                <div className="min-w-48 max-w-[250px] sm:max-w-[300px] md:max-w-[450px] lg:max-w-[600px] whitespace-normal break-words">
+                                            <TableCell className="py-3.5">
+                                                <div className="min-w-[260px] max-w-[540px] space-y-1.5 whitespace-normal break-words">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span className={`inline-flex items-center rounded-full border px-2 py-px text-[10px] font-bold uppercase tracking-wider ${typeMeta.className}`}>
+                                                            {typeMeta.label}
+                                                        </span>
+                                                        {item.status === 'recording' && (
+                                                            <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-px text-[10px] font-bold uppercase tracking-wider text-white">
+                                                                <span className="size-1.5 animate-pulse rounded-full bg-white" />
+                                                                Merekam
+                                                            </span>
+                                                        )}
+                                                        {item.channel?.name && (
+                                                            <span className="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-2 py-px text-[10px] font-medium">
+                                                                <Radio className="size-2.5" />
+                                                                {item.channel.name}
+                                                            </span>
+                                                        )}
+                                                    </div>
+
                                                     <TooltipProvider delayDuration={300}>
                                                         <Tooltip>
                                                             <TooltipTrigger asChild>
                                                                 <Link
                                                                     href={`/recordings/${item.id}/edit`}
-                                                                    className="hover:text-primary line-clamp-2 block cursor-pointer text-left text-sm font-bold transition-colors"
+                                                                    className="hover:text-primary line-clamp-2 block cursor-pointer text-left text-sm font-semibold leading-snug transition-colors"
                                                                 >
                                                                     {item.title}
                                                                 </Link>
                                                             </TooltipTrigger>
-                                                            <TooltipContent className="max-w-[300px] sm:max-w-[400px] lg:max-w-[500px] break-words whitespace-normal p-3 z-50">
+                                                            <TooltipContent className="z-50 max-w-[320px] break-words whitespace-normal p-3 sm:max-w-[460px]">
                                                                 <p className="font-medium">{item.title}</p>
                                                             </TooltipContent>
                                                         </Tooltip>
                                                     </TooltipProvider>
-                                                    <div className="py-1 text-xs text-gray-500">
-                                                        Channel: <strong>{item.channel?.name || '-'}</strong> &bull; Status: {item.status.toUpperCase()}
-                                                    </div>
-                                                    <div className="text-[10px] text-gray-400">
-                                                        {new Date(item.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', dateStyle: 'medium', timeStyle: 'short' })} WITA &bull; {formatBytes(item.file_size)}
+
+                                                    {hasStructuredMeta && (
+                                                        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                                            {item.speaker && (
+                                                                <span className="text-foreground/85 inline-flex items-center gap-1 font-medium">
+                                                                    <UserRound className="text-primary size-3 shrink-0" />
+                                                                    {item.speaker}
+                                                                </span>
+                                                            )}
+                                                            {item.kitab && (
+                                                                <span className="inline-flex items-center gap-1">
+                                                                    <BookOpen className="size-3 shrink-0" />
+                                                                    {item.kitab}
+                                                                </span>
+                                                            )}
+                                                            {item.location && (
+                                                                <span className="inline-flex items-center gap-1">
+                                                                    <MapPin className="size-3 shrink-0" />
+                                                                    {item.location}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    )}
+
+                                                    <div className="text-muted-foreground/80 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
+                                                        <span>
+                                                            {new Date(dateStr).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', dateStyle: 'medium', timeStyle: 'short' })} WITA
+                                                        </span>
+                                                        <span>•</span>
+                                                        <span>{formatBytes(item.file_size)}</span>
+                                                        {durLabel && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span className="inline-flex items-center gap-1">
+                                                                    <Clock className="size-3" /> {durLabel}
+                                                                </span>
+                                                            </>
+                                                        )}
+                                                        {(item.play_count || 0) > 0 && (
+                                                            <>
+                                                                <span>•</span>
+                                                                <span className="inline-flex items-center gap-1">
+                                                                    <Headphones className="size-3" /> {item.play_count}×
+                                                                </span>
+                                                            </>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </TableCell>
-                                            <TableCell>
+                                            <TableCell className="pt-3.5">
                                                 {item.status === 'completed' ? (
-                                                    <div className="w-full min-w-48">
-                                                        <audio controls className="h-9 w-full" preload="none">
+                                                    <div className="w-full min-w-[190px] max-w-[240px]">
+                                                        <audio controls className="h-8 w-full" preload="none">
                                                             <source src={`/storage/${item.file_path}?v=${new Date(item.updated_at).getTime()}`} type="audio/mpeg" />
                                                             Browser Anda tidak mendukung audio player.
                                                         </audio>
                                                     </div>
                                                 ) : (
-                                                    <div className="text-xs text-gray-400 italic">Sedang merekam...</div>
+                                                    <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs italic">
+                                                        Sedang merekam...
+                                                    </span>
                                                 )}
                                             </TableCell>
-                                            <TableCell className="text-center">
-                                                <div className="flex justify-center">
+                                            <TableCell className="pt-3.5 text-center">
+                                                <div className="flex flex-col items-center gap-1">
                                                     <Switch
                                                         id={`publish-${item.id}`}
                                                         checked={!!item.is_published}
                                                         onCheckedChange={() => handlePublishToggle(item.id, item.title, !!item.is_published)}
                                                     />
+                                                    <span className={`text-[10px] font-semibold ${item.is_published ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                                                        {item.is_published ? 'Publik' : 'Draft'}
+                                                    </span>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-right">
+                                            <TableCell className="pt-3 text-right">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
                                                         <Button
@@ -666,7 +783,8 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                                                 </DropdownMenu>
                                             </TableCell>
                                         </TableRow>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </TableBody>
                         </Table>

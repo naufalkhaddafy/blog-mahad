@@ -40,13 +40,15 @@ export default function UploadImageChannel({
                 <>
                     <div className="relative">
                         <button
+                            type="button"
                             onClick={fileDelete}
-                            className="absolute top-0 right-0 mt-4 mr-4 flex h-7 w-7 items-center justify-center rounded-full bg-gray-900/50 px-2 py-1 text-xs text-white uppercase hover:bg-gray-900/70"
+                            aria-label="Hapus gambar"
+                            className="absolute top-2.5 right-2.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-gray-900/60 text-white transition hover:bg-gray-900/80"
                         >
-                            <XIcon className="h-6 w-6 stroke-2" />
+                            <XIcon className="h-4 w-4 stroke-2" />
                         </button>
                         <img
-                            className="mb-4 aspect-square w-full rounded-lg"
+                            className="aspect-square w-full rounded-xl border object-cover"
                             src={imagePreview}
                             alt="Preview"
                         />
@@ -54,19 +56,20 @@ export default function UploadImageChannel({
                     <InputError className="mt-2" message={errors} />
                 </>
             ) : (
-                <label htmlFor="image" className="block">
-                    <div className="border-border bg-muted/40 hover:border-primary/60 hover:bg-muted/70 flex aspect-square cursor-pointer items-center justify-center rounded-xl border-2 border-dashed p-10 transition">
-                        <div className="flex flex-col items-center justify-center">
+                <label htmlFor="channel-image-file" className="block">
+                    <div className="border-border bg-muted/40 hover:border-primary/60 hover:bg-muted/70 flex aspect-square cursor-pointer items-center justify-center rounded-xl border-2 border-dashed p-6 transition">
+                        <div className="flex flex-col items-center justify-center text-center">
                             <ImageUp className="text-muted-foreground inline h-6 w-6 stroke-[1.5]" />
-                            <div className="text-foreground my-2 text-sm font-medium">Upload image</div>
-                            <div className="text-muted-foreground text-xl">720 × 720 (1:1)</div>
+                            <div className="text-foreground mt-2 text-sm font-medium">Upload Logo Channel</div>
+                            <div className="text-muted-foreground mt-0.5 text-xs">720 × 720 (1:1) · WebP</div>
                         </div>
                     </div>
                     <input
                         type="file"
+                        accept="image/*"
                         onChange={onFileChange}
                         name="image"
-                        id="image"
+                        id="channel-image-file"
                         className="sr-only"
                     />
                 </label>

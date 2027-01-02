@@ -40,12 +40,19 @@ import { toast } from 'sonner';
 interface RecordingItem {
     id: number;
     title: string;
+    speaker?: string | null;
+    kitab?: string | null;
+    location?: string | null;
+    type?: string | null;
+    notes?: string | null;
     channel_id: number | null;
     channel: { id: number; name: string } | null;
     file_path: string;
     file_size: number;
+    duration?: number | null;
     status: string;
     is_published: boolean;
+    recorded_at?: string | null;
     created_at: string | null;
     updated_at: string | null;
 }
@@ -117,6 +124,11 @@ export default function Studio({
     const form = useForm<{
         _method: 'PATCH';
         title: string;
+        speaker: string;
+        kitab: string;
+        location: string;
+        type: string;
+        notes: string;
         channel_id: string;
         is_published: boolean;
         recorded_at: string;
@@ -124,9 +136,14 @@ export default function Studio({
     }>({
         _method: 'PATCH',
         title: recording.title || '',
+        speaker: recording.speaker || '',
+        kitab: recording.kitab || '',
+        location: recording.location || '',
+        type: recording.type || 'rutin',
+        notes: recording.notes || '',
         channel_id: recording.channel_id ? String(recording.channel_id) : '',
         is_published: !!recording.is_published,
-        recorded_at: toDatetimeLocal(recording.created_at),
+        recorded_at: toDatetimeLocal(recording.recorded_at || recording.created_at),
         audio: null,
     });
 
@@ -807,6 +824,78 @@ export default function Studio({
                                             Menentukan pengelompokan tahun di halaman /audio.
                                         </p>
                                         <InputError message={form.errors.recorded_at} />
+                                    </div>
+
+                                    <div className="space-y-3 border-t pt-3">
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Metadata Pencarian
+                                        </p>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="studio_speaker">Pemateri / Ustadz</Label>
+                                            <Input
+                                                id="studio_speaker"
+                                                value={form.data.speaker}
+                                                onChange={(e) => form.setData('speaker', e.target.value)}
+                                                placeholder="Ustadz Abu ..."
+                                                className="h-9"
+                                            />
+                                            <InputError message={form.errors.speaker} />
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="studio_kitab">Kitab / Seri</Label>
+                                            <Input
+                                                id="studio_kitab"
+                                                value={form.data.kitab}
+                                                onChange={(e) => form.setData('kitab', e.target.value)}
+                                                placeholder="Contoh: Kitab Tauhid"
+                                                className="h-9"
+                                            />
+                                            <InputError message={form.errors.kitab} />
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="studio_location">Lokasi / Masjid</Label>
+                                            <Input
+                                                id="studio_location"
+                                                value={form.data.location}
+                                                onChange={(e) => form.setData('location', e.target.value)}
+                                                placeholder="Contoh: Masjid Al-Abror"
+                                                className="h-9"
+                                            />
+                                            <InputError message={form.errors.location} />
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="studio_type">Jenis Kajian</Label>
+                                            <select
+                                                id="studio_type"
+                                                value={form.data.type}
+                                                onChange={(e) => form.setData('type', e.target.value)}
+                                                className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1.5 text-sm shadow-xs outline-none"
+                                            >
+                                                <option value="rutin">Rutin</option>
+                                                <option value="dauroh">Dauroh</option>
+                                                <option value="khutbah">Khutbah</option>
+                                                <option value="tahsin">Tahsin / Bahasa Arab</option>
+                                                <option value="spesial">Spesial / Tematik</option>
+                                            </select>
+                                            <InputError message={form.errors.type} />
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="studio_notes">Catatan / Ringkasan (Opsional)</Label>
+                                            <textarea
+                                                id="studio_notes"
+                                                rows={2}
+                                                value={form.data.notes}
+                                                onChange={(e) => form.setData('notes', e.target.value)}
+                                                placeholder="Catatan singkat pembahasan kajian..."
+                                                className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex w-full rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+                                            />
+                                            <InputError message={form.errors.notes} />
+                                        </div>
                                     </div>
 
                                     <Button type="submit" className="w-full" disabled={form.processing}>

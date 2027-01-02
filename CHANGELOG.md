@@ -12,6 +12,44 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [v1.7.0] — 2027-01-02
+
+*Branch: `dev` → `main`*
+
+### Added
+- **Metadata Terstruktur Rekaman Audio (`recordings`):**
+  - Migrasi `2027_01_02_000300_add_metadata_to_recordings_table.php` menambahkan kolom nullable & terindeks `speaker`, `kitab`, `location`, `type` (default `rutin`), `recorded_at`, dan `notes` secara idempotent (`Schema::hasColumn`).
+  - Parser terpusat **`App\Support\RecordingMetadataParser`** (deterministik, 0 token AI) untuk mengekstrak & menormalkan judul (`LIVE`/`ONAIR`/`Siaran Langsung`), **pemateri** (`SPEAKER_ALIASES`, 127 → 31 nama baku), **lokasi** (`cleanLocation()`, 98 → 9 lokasi baku), **kitab** (`cleanKitab()`, 105 → 25 kitab baku), **tipe** (`rutin`/`dauroh`/`khutbah`/`tahsin`/`spesial`), serta **`recorded_at`** dari akhiran `WITA`.
+  - Otomatis mengisi metadata saat rekaman live selesai (`ProcessChannelStatsJob::finalizeRecording()`), saat upload manual (`store()`), update (`update()`), maupun normalisasi massal (`bulkNormalizeTitle()`).
+- **Command Backfill Metadata & Durasi (`recordings:backfill-metadata`):**
+  - Mendukung flag `--force`, `--normalize` (merapikan judul & menghapus awalan `LIVE`/`ONAIR`), **`--with-duration`** (membaca durasi asli MP3 via `ffprobe`), dan `--dry-run`.
+- **Editor Metadata Pencarian di Audio Studio (`Recordings/Studio.tsx`):**
+  - Form edit manual untuk `speaker`, `kitab`, `location`, `type`, `notes`, dan tampilan `recorded_at`.
+- **Filter Cepat di Admin `/recordings`:**
+  - Pencarian kini mencakup `title`, `speaker`, `kitab`, `location`, dan nama `channel`.
+  - Menambahkan filter dropdown **Status** (`Published`/`Draft`), **Tipe**, dan **Pemateri** (daftar unik bersih dari DB).
+- **Panduan Format Judul Siaran Live (`live-stream.tsx` & `docs/stream-metadata-guide.md`):**
+  - Panel lipat **"Panduan Format Judul Siaran"** di halaman **Monitoring → Live Stream** lengkap dengan format baku `||`, aturan Do & Don't, kata kunci tipe, dan 4 template siap salin.
+  - Dokumentasi lengkap referensi operator di `docs/stream-metadata-guide.md` termasuk tabel akurasi parser serta daftar baku **9 Lokasi**, **25 Kitab**, dan **31 Pemateri**.
+
+### Changed
+- **Toolbar Filter Publik `/audio` (`Blogs/AudioKajian/Index.tsx`):**
+  - Disederhanakan menjadi satu kartu filter ringkas: pencarian, dropdown **Urutkan** (`Terbaru`/`Terlama`/`Terpopuler`), tombol **Filter** (panel lanjutan **Pemateri**, **Kitab**, **Lokasi**, **Channel**, **Tahun** collapse secara default di desktop & mobile), dan chip filter aktif yang bisa dilepas (`×`).
+  - Menghapus tab **Rutin** dan **Spesial** (tersisa **Semua**, **Dauroh**, **Khutbah**, **Tahsin**; semua rekaman tetap muncul di tab **Semua**).
+  - Menambahkan deduplikasi otomatis opsi dropdown **Kitab** & **Lokasi** serta menampilkan **durasi** dan **jumlah putar (`play_count`)** pada setiap kartu audio.
+  - Empty state kini memakai `hasAnyFilter` & `resetFilters`.
+- **Redesign Tabel Admin `/recordings` (`Recordings/Index.tsx`):**
+  - Baris lebih rapi dan mudah dipindai: badge tipe berwarna, badge `Merekam` berkedip, pill channel, judul dengan tooltip teks penuh, baris metadata (`speaker` / `kitab` / `location`), tanggal WITA / ukuran / durasi / `play_count×`, audio player ringkas `h-8`, dan label `Publik`/`Draft`.
+- **Redesign Halaman Admin `/channels` (`Channels/Index.tsx`):**
+  - Mengganti strip horizontal `overflow-x-auto` dengan grid kartu responsif (`1` kolom mobile, `2` kolom `xl`) tanpa scroll horizontal, ringkasan status (`Total`/`Live`/`Standby`/`Nonaktif`), fallback ikon `Radio`, badge `LIVE` berkedip, serta footer 3 kontrol tunggal (`Live`, `Auto Rec`, `Aktif`) tanpa duplikasi switch.
+  - Form tambah/edit 12 kolom responsif dengan pencegahan state race saat menutup form edit.
+
+### Fixed
+- **Model `Recording.php`:** Menambahkan `$casts` (`is_published`, `recorded_at`, `duration`, `file_size`, `play_count`) dan menghapus kurung kurawal `}` berlebih.
+- **Partial `UploadImageChannel.tsx` & `ModalChannel.tsx`:** Memperbaiki bentrok `id="image"` antara input file dan URL, menambahkan `type="button"` pada tombol hapus preview agar tidak memicu submit form, menambahkan `accept="image/*"`, serta ikon `Trash2` sejajar pada menu aksi.
+
+---
+
 ## [v1.6.1] — 2027-01-02
 
 *Branch: `dev` → `main`*

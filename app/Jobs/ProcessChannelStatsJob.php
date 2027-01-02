@@ -303,11 +303,29 @@ class ProcessChannelStatsJob implements ShouldQueue, ShouldBeUnique
             return;
         }
 
-        $rec->update([
+        $parsedMeta = \App\Support\RecordingMetadataParser::parse((string) $rec->title, $rec->created_at);
+        $updatePayload = [
             'status' => 'completed',
             'file_size' => $size,
             'duration' => $duration > 0 ? $duration : null,
-        ]);
+        ];
+        if (empty($rec->speaker) && $parsedMeta['speaker']) {
+            $updatePayload['speaker'] = $parsedMeta['speaker'];
+        }
+        if (empty($rec->kitab) && $parsedMeta['kitab']) {
+            $updatePayload['kitab'] = $parsedMeta['kitab'];
+        }
+        if (empty($rec->location) && $parsedMeta['location']) {
+            $updatePayload['location'] = $parsedMeta['location'];
+        }
+        if (empty($rec->type) || $rec->type === 'rutin') {
+            $updatePayload['type'] = $parsedMeta['type'];
+        }
+        if (empty($rec->recorded_at) && $parsedMeta['recorded_at']) {
+            $updatePayload['recorded_at'] = $parsedMeta['recorded_at'];
+        }
+
+        $rec->update($updatePayload);
 
         Log::info("Stopped recording for channel {$channel->name}. File size: {$size} bytes | Duration: {$duration}s | Final title: {$rec->title}");
     }

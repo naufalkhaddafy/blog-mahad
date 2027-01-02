@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Recording;
 use App\Support\PublicCache;
+use App\Support\RecordingMetadataParser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -18,12 +19,23 @@ class RecordingController extends Controller
             $term = $request->search;
             $query->where(function ($q) use ($term) {
                 $q->where('title', 'like', '%' . $term . '%')
+                    ->orWhere('speaker', 'like', '%' . $term . '%')
+                    ->orWhere('kitab', 'like', '%' . $term . '%')
+                    ->orWhere('location', 'like', '%' . $term . '%')
                     ->orWhereHas('channel', fn ($cq) => $cq->where('name', 'like', '%' . $term . '%'));
             });
         }
 
         if ($request->filled('is_published')) {
             $query->where('is_published', $request->is_published === 'true' || $request->is_published === '1');
+        }
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        if ($request->filled('speaker')) {
+            $query->where('speaker', $request->speaker);
         }
 
         if ($request->filled('date')) {
@@ -33,13 +45,23 @@ class RecordingController extends Controller
         $perPage = $request->input('per_page', 10);
         $recordings = $query->paginate($perPage)->withQueryString();
         $channels = \App\Models\Channel::all();
+        $speakers = Recording::query()
+            ->whereNotNull('speaker')
+            ->where('speaker', '!=', '')
+            ->distinct()
+            ->orderBy('speaker')
+            ->pluck('speaker')
+            ->values();
         
         return Inertia('Recordings/Index', [
             'recordings' => $recordings,
             'channels' => $channels,
+            'speakers' => $speakers,
             'filters' => [
                 'search' => $request->search,
                 'is_published' => $request->is_published,
+                'type' => $request->type,
+                'speaker' => $request->speaker,
                 'date' => $request->date,
                 'per_page' => $perPage,
             ],
@@ -56,19 +78,29 @@ class RecordingController extends Controller
             $term = $request->search;
             $query->where(function ($q) use ($term) {
                 $q->where('title', 'like', '%' . $term . '%')
+                    ->orWhere('speaker', 'like', '%' . $term . '%')
+                    ->orWhere('kitab', 'like', '%' . $term . '%')
+                    ->orWhere('location', 'like', '%' . $term . '%')
                     ->orWhereHas('channel', fn ($cq) => $cq->where('name', 'like', '%' . $term . '%'));
             });
         }
 
         $recordings = $query->get()->map(function ($rec) {
+            $dateRef = $rec->recorded_at ?? $rec->created_at;
             return [
                 'id' => $rec->id,
                 'title' => $rec->title,
+                'speaker' => $rec->speaker,
+                'kitab' => $rec->kitab,
+                'location' => $rec->location,
+                'type' => $rec->type ?: 'rutin',
                 'file_path' => $rec->file_path,
                 'file_size' => $rec->file_size,
-                'created_at' => $rec->created_at->toISOString(),
-                'created_at_formatted' => $rec->created_at->translatedFormat('d F Y'),
-                'year' => $rec->created_at->format('Y'),
+                'duration' => $rec->duration,
+                'play_count' => (int) ($rec->play_count ?? 0),
+                'created_at' => $dateRef?->toISOString(),
+                'created_at_formatted' => $dateRef?->translatedFormat('d F Y') ?? '',
+                'year' => $dateRef?->format('Y') ?? '',
                 'channel' => $rec->channel ? ['name' => $rec->channel->name] : null,
             ];
         })->groupBy('year');
@@ -128,9 +160,16 @@ class RecordingController extends Controller
         $fileName = \Illuminate\Support\Str::slug($request->title . '-' . now()->format('Y-m-d-H-i-s')) . '.' . $file->getClientOriginalExtension();
         $filePath = $file->storeAs('recordings', $fileName, 'public');
 
+        $parsedMeta = RecordingMetadataParser::parse((string) $request->title, now());
+
         Recording::create([
             'channel_id' => $request->channel_id,
             'title' => $request->title,
+            'speaker' => $parsedMeta['speaker'],
+            'kitab' => $parsedMeta['kitab'],
+            'location' => $parsedMeta['location'],
+            'type' => $parsedMeta['type'],
+            'recorded_at' => $parsedMeta['recorded_at'] ?? now(),
             'file_path' => $filePath,
             'file_size' => $file->getSize(),
             'status' => 'completed',
@@ -151,12 +190,19 @@ class RecordingController extends Controller
             'recording' => [
                 'id' => $recording->id,
                 'title' => $recording->title,
+                'speaker' => $recording->speaker,
+                'kitab' => $recording->kitab,
+                'location' => $recording->location,
+                'type' => $recording->type ?: 'rutin',
+                'notes' => $recording->notes,
                 'channel_id' => $recording->channel_id,
                 'channel' => $recording->channel ? ['id' => $recording->channel->id, 'name' => $recording->channel->name] : null,
                 'file_path' => $recording->file_path,
                 'file_size' => (int) $recording->file_size,
+                'duration' => $recording->duration ? (int) $recording->duration : null,
                 'status' => $recording->status,
                 'is_published' => (bool) $recording->is_published,
+                'recorded_at' => ($recording->recorded_at ?? $recording->created_at)?->toISOString(),
                 'created_at' => $recording->created_at?->toISOString(),
                 'updated_at' => $recording->updated_at?->toISOString(),
             ],
@@ -168,6 +214,11 @@ class RecordingController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:255',
+            'speaker' => 'nullable|string|max:160',
+            'kitab' => 'nullable|string|max:180',
+            'location' => 'nullable|string|max:180',
+            'type' => 'nullable|in:rutin,dauroh,khutbah,tahsin,spesial',
+            'notes' => 'nullable|string|max:2000',
             'is_published' => 'required|boolean',
             'channel_id' => 'nullable|exists:channels,id',
             'recorded_at' => 'nullable|date',
@@ -179,12 +230,25 @@ class RecordingController extends Controller
             'is_published' => $request->boolean('is_published'),
         ];
 
+        foreach (['speaker', 'kitab', 'location', 'notes'] as $field) {
+            if ($request->has($field)) {
+                $val = trim((string) $request->input($field, ''));
+                $payload[$field] = $val !== '' ? $val : null;
+            }
+        }
+
+        if ($request->filled('type')) {
+            $payload['type'] = $request->input('type');
+        }
+
         if ($request->has('channel_id')) {
             $payload['channel_id'] = $request->channel_id ?: null;
         }
 
         if ($request->filled('recorded_at')) {
-            $payload['created_at'] = \Carbon\Carbon::parse($request->recorded_at);
+            $dt = \Carbon\Carbon::parse($request->recorded_at);
+            $payload['recorded_at'] = $dt;
+            $payload['created_at'] = $dt;
         }
 
         if ($request->hasFile('audio')) {
@@ -367,9 +431,30 @@ class RecordingController extends Controller
         $updated = 0;
 
         foreach ($recordings as $rec) {
-            $clean = self::normalizeRecordingTitle((string) $rec->title);
-            if ($clean !== '' && $clean !== $rec->title) {
-                $rec->update(['title' => $clean]);
+            $parsed = RecordingMetadataParser::parse((string) $rec->title, $rec->created_at);
+            $changes = [];
+
+            if ($parsed['clean_title'] !== '' && $parsed['clean_title'] !== $rec->title) {
+                $changes['title'] = $parsed['clean_title'];
+            }
+            if (empty($rec->speaker) && $parsed['speaker']) {
+                $changes['speaker'] = $parsed['speaker'];
+            }
+            if (empty($rec->kitab) && $parsed['kitab']) {
+                $changes['kitab'] = $parsed['kitab'];
+            }
+            if (empty($rec->location) && $parsed['location']) {
+                $changes['location'] = $parsed['location'];
+            }
+            if ((empty($rec->type) || $rec->type === 'rutin') && $parsed['type'] && $parsed['type'] !== $rec->type) {
+                $changes['type'] = $parsed['type'];
+            }
+            if (empty($rec->recorded_at) && $parsed['recorded_at']) {
+                $changes['recorded_at'] = $parsed['recorded_at'];
+            }
+
+            if (! empty($changes)) {
+                $rec->update($changes);
                 $updated++;
             }
         }
@@ -395,69 +480,6 @@ class RecordingController extends Controller
 
     public static function normalizeRecordingTitle(string $raw): string
     {
-        $title = trim($raw);
-        if ($title === '') {
-            return '';
-        }
-
-        // Preserve trailing timestamp suffix e.g. " - 02 Jan 2027 05:22 WITA"
-        $suffix = '';
-        if (preg_match('/\s*-\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\s+\d{2}[:.]\d{2}\s+WITA)$/u', $title, $m)) {
-            $suffix = ' - ' . preg_replace('/\s+/u', ' ', trim($m[1]));
-            $title = trim(substr($title, 0, -strlen($m[0])));
-        }
-
-        // Strip leading LIVE / ONAIR / ON AIR / SIARAN LANGSUNG tags (with or without delimiter)
-        $prefixPattern = '/^(?:\[?\s*(?:live\s+streaming|live|on\s*air|siaran\s+langsung)\s*\]?)(?:\s*(?:\|\||[|\-:•—])+\s*|\s+)/iu';
-        for ($i = 0; $i < 4; $i++) {
-            $next = preg_replace($prefixPattern, '', $title) ?? $title;
-            if ($next === $title) {
-                break;
-            }
-            $title = $next;
-        }
-
-        // Strip standalone LIVE / ONAIR segments surrounded by pipes
-        $title = preg_replace('/\s*\|\|\s*(?:live|on\s*air|siaran\s+langsung)\s*(?=\|\||$)/iu', '', $title) ?? $title;
-        $title = preg_replace('/\s*\|\s*(?:live|on\s*air|siaran\s+langsung)\s*(?=\||$)/iu', '', $title) ?? $title;
-
-        // Clean repeated delimiters and stray dashes touching pipes
-        $title = preg_replace('/(?:\s*\|\|\s*){2,}/u', ' || ', $title) ?? $title;
-        $title = preg_replace('/\s*\|\|\s*/u', ' || ', $title) ?? $title;
-        $title = preg_replace('/(?<!\|)\s*\|\s*(?!\|)/u', ' | ', $title) ?? $title;
-        $title = preg_replace('/\s*-\s*(\|\|?)/u', ' $1', $title) ?? $title;
-        $title = preg_replace('/(\|\|?)\s*-\s*/u', '$1 ', $title) ?? $title;
-
-        // Clean decorative "-hafidzahullah-" / "- HAFIZHAHULLAH -" / "-radhiyallahu anhu" dashes
-        $title = preg_replace('/\s*-\s*(haf(?:idzah|izhah|idzhah)ullah|rahimahullah|radhiyallahu\s+anhu(?:ma|m)?)\s*-?(?=\s|\|\||\||$)/iu', ' $1 ', $title) ?? $title;
-
-        // Collapse whitespace and trim stray edge punctuation
-        $title = preg_replace('/\s+/u', ' ', $title) ?? $title;
-        $title = trim($title, " \t\n\r\0\x0B|-:•—");
-
-        // Convert overwhelmingly ALL-CAPS titles to clean Title Case
-        preg_match_all('/[A-Za-z]/u', $title, $letters);
-        $totalLetters = count($letters[0]);
-        if ($totalLetters >= 8) {
-            preg_match_all('/[A-Z]/u', $title, $upperLetters);
-            if ((count($upperLetters[0]) / $totalLetters) > 0.75) {
-                $acronyms = ['FM', 'AM', 'LC', 'LC.', 'WITA', 'WIB', 'WIT', 'II', 'III', 'IV', 'SWT', 'SAW'];
-                $title = preg_replace_callback('/[A-Za-z\']+\.?/u', static function (array $wm) use ($acronyms) {
-                    $word = $wm[0];
-                    $upper = strtoupper($word);
-                    if (in_array($upper, $acronyms, true)) {
-                        return $upper;
-                    }
-                    $lower = strtolower($word);
-                    // Capitalize start and after hyphen, keeping lowercase after apostrophe (e.g. Ma'had, Ta'ala)
-                    return ucfirst($lower);
-                }, $title) ?? $title;
-            }
-        }
-
-        $title = preg_replace('/\s+/u', ' ', $title) ?? $title;
-        $title = trim($title, " \t\n\r\0\x0B|-:•—");
-
-        return $title . $suffix;
+        return RecordingMetadataParser::normalizeTitle($raw);
     }
 }

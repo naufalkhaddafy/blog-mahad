@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
-import { AudioLines, ExternalLink, Radio, RefreshCw, Users, Wifi, WifiOff } from 'lucide-react';
+import { AudioLines, BookOpen, Check, ChevronDown, Copy, ExternalLink, Radio, RefreshCw, Users, Wifi, WifiOff } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -96,6 +96,148 @@ function ChannelLogo({
                 className={cn('h-full w-full object-contain', isOffline && 'opacity-60 grayscale')}
             />
         </div>
+    );
+}
+
+const TITLE_TEMPLATES = [
+    {
+        label: 'Kajian Rutin (Kitab)',
+        template: 'Kajian Rutin Senin || Kitab Ushul Tsalatsah - Judul Bab || Ustadz Abu Muhammad Ashadi || Masjid Al-Abror - Ponpes Ibnu Katsir',
+    },
+    {
+        label: 'Dauroh',
+        template: 'Dauroh Sesi 1 || Tema Kajian || Ustadz Qomar Zainuddin Abdullah || Masjid Agung Cimahi',
+    },
+    {
+        label: "Khutbah Jum'at",
+        template: 'Khutbah Jumat || Tema Khutbah || Ustadz Abu Faiz || Masjid Abu Bakar Ash-Shiddiq',
+    },
+    {
+        label: 'Tahsin / Bahasa Arab',
+        template: "Indahnya Tahsin Al-Qur'an || Latihan Surat Al-Muthaffifin || Ustadz Ikhwan || Studio Indah Siar 91.8 FM",
+    },
+];
+
+function MetadataFormatGuide() {
+    const [open, setOpen] = useState(false);
+    const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+
+    const copyTemplate = async (text: string, idx: number) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopiedIdx(idx);
+            setTimeout(() => setCopiedIdx((curr) => (curr === idx ? null : curr)), 1800);
+        } catch {
+            // Clipboard API blocked
+        }
+    };
+
+    return (
+        <Card className="overflow-hidden py-0">
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen((v) => !v)}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 sm:px-5"
+            >
+                <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <BookOpen className="size-4" />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-sm font-semibold">Panduan Format Judul Siaran</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                            Standar penulisan songtitle agar pemateri, kitab, lokasi &amp; tipe terekstrak otomatis.
+                        </p>
+                    </div>
+                </div>
+                <ChevronDown
+                    className={cn(
+                        'size-4 shrink-0 text-muted-foreground transition-transform duration-200',
+                        open && 'rotate-180',
+                    )}
+                />
+            </button>
+
+            {open && (
+                <CardContent className="space-y-4 border-t border-border/70 px-4 py-4 text-xs sm:px-5">
+                    <div className="rounded-xl border border-primary/25 bg-primary/5 px-3.5 py-2.5">
+                        <p className="mb-1 text-[10px] font-semibold tracking-wider text-primary uppercase">
+                            Format Baku (Pisahkan dengan ||)
+                        </p>
+                        <code className="block break-words font-mono text-xs font-medium text-foreground">
+                            [Label Acara] || [Kitab / Tema] || Ustadz [Nama Lengkap] || [Lokasi]
+                        </code>
+                    </div>
+
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        <div className="space-y-2">
+                            <p className="font-semibold text-foreground">Aturan Penting</p>
+                            <ul className="space-y-1.5 text-muted-foreground">
+                                <li>• Awali pemateri dengan <strong className="text-foreground">Ustadz</strong> di segmen terpisah (tanpa lokasi/gelar/doa).</li>
+                                <li>• Awali nama kitab dengan <strong className="text-foreground">Kitab</strong> agar otomatis masuk filter Kitab.</li>
+                                <li>• Awali lokasi dengan <strong className="text-foreground">Masjid</strong>, <strong className="text-foreground">Studio</strong>, <strong className="text-foreground">Ma&apos;had</strong>, atau <strong className="text-foreground">Ponpes</strong>.</li>
+                                <li>• Hindari underscore (<code>_</code>), tag <code>(KlikHost 1)</code>, dan awalan <code>LIVE/ONAIR</code> ganda.</li>
+                            </ul>
+                        </div>
+
+                        <div className="space-y-2">
+                            <p className="font-semibold text-foreground">Kata Kunci Deteksi Tipe</p>
+                            <div className="flex flex-wrap gap-1.5">
+                                <Badge variant="outline" className="font-normal"><strong>dauroh</strong> / daurah / tabligh akbar</Badge>
+                                <Badge variant="outline" className="font-normal"><strong>khutbah</strong> / jum&apos;at</Badge>
+                                <Badge variant="outline" className="font-normal"><strong>tahsin</strong> / tajwid / nahwu / shorof / bahasa arab</Badge>
+                                <Badge variant="outline" className="font-normal">lainnya → <strong>rutin</strong></Badge>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <p className="font-semibold text-foreground">Contoh Siap Salin</p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {TITLE_TEMPLATES.map((item, idx) => (
+                                <div
+                                    key={item.label}
+                                    className="flex flex-col justify-between gap-2 rounded-xl border bg-muted/25 p-3"
+                                >
+                                    <div>
+                                        <p className="mb-1 text-[11px] font-semibold text-foreground">
+                                            {item.label}
+                                        </p>
+                                        <p className="break-words font-mono text-[11px] leading-relaxed text-muted-foreground">
+                                            {item.template}
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 w-fit gap-1.5 text-[11px]"
+                                        onClick={() => copyTemplate(item.template, idx)}
+                                    >
+                                        {copiedIdx === idx ? (
+                                            <>
+                                                <Check className="size-3 text-emerald-600" />
+                                                Disalin
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Copy className="size-3" />
+                                                Salin Template
+                                            </>
+                                        )}
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <p className="text-[11px] text-muted-foreground">
+                        Dokumentasi lengkap: <code className="rounded bg-muted px-1.5 py-0.5 font-mono">docs/stream-metadata-guide.md</code> · Backfill manual: <code className="rounded bg-muted px-1.5 py-0.5 font-mono">php artisan recordings:backfill-metadata --force --normalize</code>
+                    </p>
+                </CardContent>
+            )}
+        </Card>
     );
 }
 
@@ -389,6 +531,8 @@ export default function LiveStream({ channels }: { channels: ChannelStats[] }) {
                         })}
                     </div>
                 )}
+
+                <MetadataFormatGuide />
             </div>
         </AppLayout>
     );
