@@ -407,13 +407,54 @@ class RecordingController extends Controller
             $title = trim(substr($title, 0, -strlen($m[0])));
         }
 
-        // Remove redundant LIVE / ONAIR markers at start or as standalone segment
-        $title = preg_replace('/^(?:\[?(?:live|on\s*air)\]?\s*(?:\|\||[|\-:•—]+)\s*)+/iu', '', $title) ?? $title;
-        $title = preg_replace('/\s*\|\|\s*(?:live|on\s*air)\s*(?=\|\||$)/iu', '', $title) ?? $title;
+        // Strip leading LIVE / ONAIR / ON AIR / SIARAN LANGSUNG tags (with or without delimiter)
+        $prefixPattern = '/^(?:\[?\s*(?:live\s+streaming|live|on\s*air|siaran\s+langsung)\s*\]?)(?:\s*(?:\|\||[|\-:•—])+\s*|\s+)/iu';
+        for ($i = 0; $i < 4; $i++) {
+            $next = preg_replace($prefixPattern, '', $title) ?? $title;
+            if ($next === $title) {
+                break;
+            }
+            $title = $next;
+        }
 
-        // Clean repeated delimiters & whitespace
+        // Strip standalone LIVE / ONAIR segments surrounded by pipes
+        $title = preg_replace('/\s*\|\|\s*(?:live|on\s*air|siaran\s+langsung)\s*(?=\|\||$)/iu', '', $title) ?? $title;
+        $title = preg_replace('/\s*\|\s*(?:live|on\s*air|siaran\s+langsung)\s*(?=\||$)/iu', '', $title) ?? $title;
+
+        // Clean repeated delimiters and stray dashes touching pipes
         $title = preg_replace('/(?:\s*\|\|\s*){2,}/u', ' || ', $title) ?? $title;
         $title = preg_replace('/\s*\|\|\s*/u', ' || ', $title) ?? $title;
+        $title = preg_replace('/(?<!\|)\s*\|\s*(?!\|)/u', ' | ', $title) ?? $title;
+        $title = preg_replace('/\s*-\s*(\|\|?)/u', ' $1', $title) ?? $title;
+        $title = preg_replace('/(\|\|?)\s*-\s*/u', '$1 ', $title) ?? $title;
+
+        // Clean decorative "-hafidzahullah-" / "- HAFIZHAHULLAH -" / "-radhiyallahu anhu" dashes
+        $title = preg_replace('/\s*-\s*(haf(?:idzah|izhah|idzhah)ullah|rahimahullah|radhiyallahu\s+anhu(?:ma|m)?)\s*-?(?=\s|\|\||\||$)/iu', ' $1 ', $title) ?? $title;
+
+        // Collapse whitespace and trim stray edge punctuation
+        $title = preg_replace('/\s+/u', ' ', $title) ?? $title;
+        $title = trim($title, " \t\n\r\0\x0B|-:•—");
+
+        // Convert overwhelmingly ALL-CAPS titles to clean Title Case
+        preg_match_all('/[A-Za-z]/u', $title, $letters);
+        $totalLetters = count($letters[0]);
+        if ($totalLetters >= 8) {
+            preg_match_all('/[A-Z]/u', $title, $upperLetters);
+            if ((count($upperLetters[0]) / $totalLetters) > 0.75) {
+                $acronyms = ['FM', 'AM', 'LC', 'LC.', 'WITA', 'WIB', 'WIT', 'II', 'III', 'IV', 'SWT', 'SAW'];
+                $title = preg_replace_callback('/[A-Za-z\']+\.?/u', static function (array $wm) use ($acronyms) {
+                    $word = $wm[0];
+                    $upper = strtoupper($word);
+                    if (in_array($upper, $acronyms, true)) {
+                        return $upper;
+                    }
+                    $lower = strtolower($word);
+                    // Capitalize start and after hyphen, keeping lowercase after apostrophe (e.g. Ma'had, Ta'ala)
+                    return ucfirst($lower);
+                }, $title) ?? $title;
+            }
+        }
+
         $title = preg_replace('/\s+/u', ' ', $title) ?? $title;
         $title = trim($title, " \t\n\r\0\x0B|-:•—");
 

@@ -102,7 +102,7 @@ const shortcuts = [
     {
         label: 'Jadwal',
         desc: 'Taklim & dauroh',
-        href: '/belajar-islam?category=info-taklim',
+        href: '/jadwal-kajian',
         icon: CalendarDays,
     },
     {

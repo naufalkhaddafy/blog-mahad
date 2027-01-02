@@ -66,6 +66,7 @@ export default function ReorderList({
                                         key={index}
                                         ref={provided.innerRef}
                                         {...provided.draggableProps}
+                                        style={provided.draggableProps.style as React.CSSProperties}
                                         className="custom-scrollbar w-full min-w-0 max-w-full overflow-x-auto p-2 md:p-4"
                                     >
                                         <div className="flex items-center gap-1 md:gap-8">

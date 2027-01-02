@@ -15,12 +15,6 @@
         <priority>0.9</priority>
     </url>
     <url>
-        <loc>{{ url('/belajar-islam?category=info-taklim') }}</loc>
-        <lastmod>{{ $fixedDate->toAtomString() }}</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>
-    <url>
         <loc>{{ url('/belajar-islam') }}</loc>
         <lastmod>{{ $fixedDate->toAtomString() }}</lastmod>
         <changefreq>monthly</changefreq>

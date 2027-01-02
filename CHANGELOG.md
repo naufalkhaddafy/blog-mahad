@@ -12,6 +12,20 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [v1.6.1] — 2027-01-02
+
+*Branch: `dev` → `main`*
+
+### Fixed
+- **Redirect Kartu Shortcut Jadwal di Beranda (`Home/Index.tsx`):** Mengarahkan kartu **Jadwal** (*Taklim & dauroh*) di bawah Radio Studio ke `/jadwal-kajian` (sebelumnya masih `/belajar-islam?category=info-taklim`).
+- **Normalisasi Judul Rekaman (`RecordingController::normalizeRecordingTitle`):** Diperbaiki agar mengenali dan membersihkan prefix `LIVE`, `ONAIR`, `ON AIR`, `LIVE STREAMING`, dan `SIARAN LANGSUNG` baik dengan maupun tanpa pemisah, segmen pipe berulang, tanda hubung dekoratif (`-hafidzahullah-`, `- HAFIZHAHULLAH -`, `-rahimahullah-`, `-radhiyallahu anhu`), serta mengubah judul ALL CAPS menjadi *Title Case* rapi sambil menjaga akronim (`FM`, `LC.`, `WITA`, dll.) dan timestamp asli.
+- **TypeScript `0 Error`:** Menambahkan deklarasi tipe modul `resources/js/types/react-day-picker.d.ts` dan cast `style` pada `ReoderList.tsx` sehingga `npx tsc --noEmit` lulus bersih tanpa error.
+
+### Changed
+- **Pembersihan Sitemap & `llms.txt`:** Mengganti referensi `/belajar-islam?category=info-taklim` menjadi `/jadwal-kajian` pada `sitemap.blade.php` & `sitemap-pages.blade.php`, mengubah prioritas/frekuensi beranda ke `daily`, serta merapikan entri arsip dan menambahkan link feed `jadwal-kajian.ics` pada `public/llms.txt`.
+
+---
+
 ## [v1.6.0] — 2027-01-02
 
 *Branch: `dev` → `main`*
@@ -226,6 +240,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+[v1.6.1]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.6.0...v1.6.1
 [v1.6.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.5.0...v1.6.0
 [v1.5.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.2...v1.5.0
 [v1.4.2]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.1...v1.4.2
