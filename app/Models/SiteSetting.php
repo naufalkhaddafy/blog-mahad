@@ -43,6 +43,7 @@ class SiteSetting extends Model
             'social_instagram' => '',
             'social_youtube' => '',
             'social_telegram' => '',
+            'whatsapp_channel_url' => '',
             'announcement_enabled' => '0',
             'announcement_text' => '',
             'announcement_url' => '',

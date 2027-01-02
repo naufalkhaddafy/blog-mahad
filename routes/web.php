@@ -33,6 +33,7 @@ Route::middleware([\App\Http\Middleware\TrackPageVisit::class])->group(function 
     Route::get('/radio-online', [RadioController::class, 'index']);
     Route::get('/audio', [RecordingController::class, 'publicIndex'])->name('audio');
     Route::get('/jadwal-kajian', [\App\Http\Controllers\KajianScheduleController::class, 'publicIndex'])->name('schedules.public');
+    Route::get('/jadwal-kajian.ics', [\App\Http\Controllers\KajianScheduleController::class, 'downloadAllIcs'])->name('schedules.ics.all');
     Route::get('/jadwal-kajian/{schedule}/ics', [\App\Http\Controllers\KajianScheduleController::class, 'downloadIcs'])->name('schedules.ics');
     Route::get('/al-quran', [BlogController::class, 'quran'])->name('quran');
 });
@@ -56,6 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('log/download', [\App\Http\Controllers\MonitoringController::class, 'downloadLog'])->name('monitoring.logs.download')->middleware('role:super-admin');
     Route::get('system-health', [\App\Http\Controllers\MonitoringController::class, 'health'])->name('monitoring.health')->middleware('role:super-admin');
     Route::post('system-health/clear-cache', [\App\Http\Controllers\MonitoringController::class, 'clearCache'])->name('monitoring.health.clear-cache')->middleware('role:super-admin');
+    Route::post('system-health/cleanup-audio', [\App\Http\Controllers\MonitoringController::class, 'cleanupAudio'])->name('monitoring.health.cleanup-audio')->middleware('role:super-admin');
     Route::post('system-health/test-webhook', [\App\Http\Controllers\MonitoringController::class, 'testWebhook'])->name('monitoring.health.test-webhook')->middleware('role:super-admin');
     Route::get('activity-logs', [\App\Http\Controllers\MonitoringController::class, 'activities'])->name('monitoring.activities')->middleware('role:super-admin');
     Route::get('changelog', [\App\Http\Controllers\MonitoringController::class, 'changelog'])->name('monitoring.changelog');

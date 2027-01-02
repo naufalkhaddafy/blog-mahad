@@ -13,6 +13,7 @@ interface SiteSettingsProps {
     social_instagram?: string;
     social_youtube?: string;
     social_telegram?: string;
+    whatsapp_channel_url?: string;
     stream_youtube_url?: string;
 }
 
@@ -46,6 +47,9 @@ export const Footer = () => {
     const contactWhatsappHref = contactWhatsappRaw ? buildWhatsappHref(contactWhatsappRaw) : '';
     const telegramUrl =
         (site_settings?.social_telegram ?? '').trim() || 'https://t.me/kajianislamsangatta';
+    const whatsappChannelUrl =
+        (site_settings?.whatsapp_channel_url ?? '').trim() ||
+        'https://whatsapp.com/channel/0029Vb6el0O6WaKuf6lIDo32';
     const instagramUrl =
         (site_settings?.social_instagram ?? '').trim() ||
         'https://www.instagram.com/galeripostersangatta';
@@ -232,7 +236,7 @@ export const Footer = () => {
                             </h5>
                             <div className="flex flex-col gap-2.5">
                                 <a
-                                    href="https://whatsapp.com/channel/0029Vb6el0O6WaKuf6lIDo32"
+                                    href={whatsappChannelUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="border-brand-deep-foreground/15 hover:border-gold hover:text-gold inline-flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors"

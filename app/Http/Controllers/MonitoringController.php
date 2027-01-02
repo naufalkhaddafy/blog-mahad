@@ -443,6 +443,7 @@ class MonitoringController extends Controller
         return Inertia::render('monitoring/health', [
             'checks' => $checks,
             'disk' => $disk,
+            'audioAudit' => $this->auditAudioStorage(),
             'phpVersion' => PHP_VERSION,
             'laravelVersion' => app()->version(),
             'appVersion' => config('app.version', 'dev'),
@@ -467,6 +468,111 @@ class MonitoringController extends Controller
         flashMessage('Success', 'Cache publik berhasil dibersihkan');
 
         return back();
+    }
+
+    public function cleanupAudio(Request $request)
+    {
+        $validated = $request->validate([
+            'mode' => 'required|in:orphans,missing',
+        ]);
+
+        $audit = $this->auditAudioStorage();
+
+        if ($validated['mode'] === 'orphans') {
+            $deleted = 0;
+            $freed = 0;
+            $baseDir = realpath(storage_path('app/public/recordings'));
+            foreach ($audit['orphan_paths'] as $relPath) {
+                $full = storage_path('app/public/' . $relPath);
+                $real = realpath($full);
+                if ($baseDir && $real && str_starts_with($real, $baseDir . DIRECTORY_SEPARATOR) && is_file($real)) {
+                    $size = (int) (@filesize($real) ?: 0);
+                    if (@unlink($real)) {
+                        $deleted++;
+                        $freed += $size;
+                    }
+                }
+            }
+            Cache::forget('dirsize:' . md5(storage_path('app/public/recordings')));
+            ActivityLog::record('system.cleanup_audio_orphans', "Menghapus {$deleted} file audio yatim (" . round($freed / 1048576, 2) . ' MB)', 'System');
+            flashMessage('Success', "Berhasil menghapus {$deleted} file audio yatim.");
+        } else {
+            $ids = array_column($audit['missing_rows'], 'id');
+            $deleted = empty($ids) ? 0 : DB::table('recordings')->whereIn('id', $ids)->delete();
+            if ($deleted > 0) {
+                PublicCache::flush();
+            }
+            ActivityLog::record('system.cleanup_audio_missing', "Menghapus {$deleted} baris rekaman tanpa file fisik", 'System');
+            flashMessage('Success', "Berhasil menghapus {$deleted} baris rekaman tanpa file.");
+        }
+
+        return back();
+    }
+
+    /**
+     * Compare files inside storage/app/public/recordings with recordings table rows.
+     *
+     * @return array{orphan_count: int, orphan_bytes: int, orphan_paths: array<int, string>, missing_count: int, missing_rows: array<int, array{id: int, title: string, file_path: string}>}
+     */
+    private function auditAudioStorage(): array
+    {
+        $recDir = storage_path('app/public/recordings');
+        $diskFiles = [];
+
+        if (is_dir($recDir)) {
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($recDir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $file) {
+                if (! $file->isFile()) {
+                    continue;
+                }
+                $rel = 'recordings/' . ltrim(str_replace('\\', '/', substr($file->getPathname(), strlen($recDir))), '/');
+                $diskFiles[$rel] = (int) $file->getSize();
+            }
+        }
+
+        $dbRows = Schema::hasTable('recordings')
+            ? DB::table('recordings')->select('id', 'title', 'file_path', 'status')->get()
+            : collect();
+
+        $activePaths = [];
+        $missingRows = [];
+
+        foreach ($dbRows as $row) {
+            $fp = ltrim(str_replace('\\', '/', (string) ($row->file_path ?? '')), '/');
+            if ($fp === '') {
+                continue;
+            }
+            $activePaths[$fp] = true;
+            if (($row->status ?? '') !== 'recording' && ! isset($diskFiles[$fp])) {
+                $full = storage_path('app/public/' . $fp);
+                if (! file_exists($full)) {
+                    $missingRows[] = [
+                        'id' => (int) $row->id,
+                        'title' => (string) ($row->title ?: 'Tanpa Judul'),
+                        'file_path' => $fp,
+                    ];
+                }
+            }
+        }
+
+        $orphanPaths = [];
+        $orphanBytes = 0;
+        foreach ($diskFiles as $rel => $bytes) {
+            if (! isset($activePaths[$rel])) {
+                $orphanPaths[] = $rel;
+                $orphanBytes += $bytes;
+            }
+        }
+
+        sort($orphanPaths);
+
+        return [
+            'orphan_count' => count($orphanPaths),
+            'orphan_bytes' => $orphanBytes,
+            'orphan_paths' => array_slice($orphanPaths, 0, 50),
+            'missing_count' => count($missingRows),
+            'missing_rows' => array_slice($missingRows, 0, 50),
+        ];
     }
 
     public function testWebhook()

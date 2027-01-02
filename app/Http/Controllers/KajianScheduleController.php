@@ -128,6 +128,8 @@ class KajianScheduleController extends Controller
         ]);
 
         $dtStamp = now('UTC')->format('Ymd\THis\Z');
+        $lastMod = ($schedule->updated_at ?? now())->copy()->utc()->format('Ymd\THis\Z');
+        $sequence = max(0, (int) ($schedule->updated_at?->getTimestamp() ?? 0) - 1700000000);
         $dtStart = $startLocal->copy()->utc()->format('Ymd\THis\Z');
         $dtEnd = $endLocal->copy()->utc()->format('Ymd\THis\Z');
         $uid = "kajian-{$schedule->id}@kajianislamsangatta.com";
@@ -141,6 +143,8 @@ class KajianScheduleController extends Controller
             'BEGIN:VEVENT',
             "UID:{$uid}",
             "DTSTAMP:{$dtStamp}",
+            "LAST-MODIFIED:{$lastMod}",
+            "SEQUENCE:{$sequence}",
             "DTSTART:{$dtStart}",
             "DTEND:{$dtEnd}",
             'SUMMARY:' . $escapeIcs($schedule->title),
@@ -170,6 +174,134 @@ class KajianScheduleController extends Controller
         return response($icsBody, 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="' . $slug . '.ics"',
+        ]);
+    }
+
+    /**
+     * Public subscribable RFC 5545 calendar feed containing all active schedules.
+     */
+    public function downloadAllIcs()
+    {
+        $dayMap = [
+            'Ahad' => 0, 'Minggu' => 0,
+            'Senin' => 1, 'Selasa' => 2, 'Rabu' => 3,
+            'Kamis' => 4, 'Jumat' => 5, 'Sabtu' => 6,
+        ];
+        $rruleDayMap = [
+            0 => 'SU', 1 => 'MO', 2 => 'TU', 3 => 'WE',
+            4 => 'TH', 5 => 'FR', 6 => 'SA',
+        ];
+        $tz = 'Asia/Makassar';
+        $parseTime = function (?string $t, int $fh, int $fm): array {
+            if ($t && preg_match('/(\d{1,2})[:.](\d{2})/', $t, $m)) {
+                return [min(23, max(0, (int) $m[1])), min(59, max(0, (int) $m[2]))];
+            }
+            return [$fh, $fm];
+        };
+        $escapeIcs = fn (string $v) => str_replace(
+            ["\\", ";", ",", "\r\n", "\n", "\r"],
+            ["\\\\", "\\;", "\\,", "\\n", "\\n", "\\n"],
+            $v
+        );
+
+        $schedules = KajianSchedule::query()
+            ->where('is_active', true)
+            ->orderBy('type')
+            ->orderBy('sort_order')
+            ->orderBy('schedule_date')
+            ->orderBy('start_time')
+            ->get();
+
+        $dtStamp = now('UTC')->format('Ymd\THis\Z');
+        $nowLocal = now($tz);
+
+        $lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Kajian Islam Sangatta//Jadwal Kajian Feed//ID',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH',
+            'X-WR-CALNAME:Jadwal Kajian Islam Sangatta',
+            'X-WR-TIMEZONE:Asia/Makassar',
+            'X-WR-CALDESC:Jadwal kajian rutin, spesial, dan dauroh di Kota Sangatta (WITA).',
+            'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
+            'X-PUBLISHED-TTL:PT6H',
+        ];
+
+        foreach ($schedules as $schedule) {
+            [$sh, $sm] = $parseTime($schedule->start_time, 18, 30);
+            $hasEnd = $schedule->end_time && preg_match('/\d{1,2}[:.]\d{2}/', $schedule->end_time);
+            [$eh, $em] = $hasEnd ? $parseTime($schedule->end_time, $sh + 1, $sm) : [null, null];
+
+            if ($schedule->schedule_date) {
+                $startLocal = \Carbon\Carbon::createFromFormat('Y-m-d', $schedule->schedule_date->format('Y-m-d'), $tz)->setTime($sh, $sm, 0);
+            } else {
+                $targetDow = $dayMap[$schedule->day_of_week ?? 'Ahad'] ?? 0;
+                $diff = ($targetDow - $nowLocal->dayOfWeek + 7) % 7;
+                $candidate = $nowLocal->copy()->addDays($diff)->setTime($sh, $sm, 0);
+                if ($candidate->lessThanOrEqualTo($nowLocal)) {
+                    $candidate->addWeek();
+                }
+                $startLocal = $candidate;
+            }
+
+            if ($eh !== null && $em !== null) {
+                $endLocal = $startLocal->copy()->setTime($eh, $em, 0);
+                if ($endLocal->lessThanOrEqualTo($startLocal)) {
+                    $endLocal = $startLocal->copy()->addMinutes(90);
+                }
+            } else {
+                $endLocal = $startLocal->copy()->addMinutes(90);
+            }
+
+            // Skip past one-off events from the subscribable feed
+            if ($schedule->schedule_date && $schedule->type !== 'rutin' && $endLocal->lessThanOrEqualTo($nowLocal)) {
+                continue;
+            }
+
+            $descParts = array_filter([
+                $schedule->speaker ? 'Pemateri: ' . $schedule->speaker : null,
+                $schedule->kitab ? 'Kitab: ' . $schedule->kitab : null,
+                $schedule->notes ?: null,
+                $schedule->maps_url ? 'Maps: ' . $schedule->maps_url : null,
+                'Info: ' . url('/jadwal-kajian'),
+            ]);
+
+            $lastMod = ($schedule->updated_at ?? now())->copy()->utc()->format('Ymd\THis\Z');
+            $sequence = max(0, (int) ($schedule->updated_at?->getTimestamp() ?? 0) - 1700000000);
+
+            $lines[] = 'BEGIN:VEVENT';
+            $lines[] = "UID:kajian-{$schedule->id}@kajianislamsangatta.com";
+            $lines[] = "DTSTAMP:{$dtStamp}";
+            $lines[] = "LAST-MODIFIED:{$lastMod}";
+            $lines[] = "SEQUENCE:{$sequence}";
+            $lines[] = 'DTSTART:' . $startLocal->copy()->utc()->format('Ymd\THis\Z');
+            $lines[] = 'DTEND:' . $endLocal->copy()->utc()->format('Ymd\THis\Z');
+            $lines[] = 'SUMMARY:' . $escapeIcs($schedule->title);
+            $lines[] = 'DESCRIPTION:' . $escapeIcs(implode("\n", $descParts));
+            $lines[] = 'LOCATION:' . $escapeIcs((string) ($schedule->location ?? ''));
+
+            if ($schedule->type === 'rutin') {
+                $byDay = $rruleDayMap[$startLocal->dayOfWeek] ?? 'SU';
+                $lines[] = "RRULE:FREQ=WEEKLY;BYDAY={$byDay}";
+            }
+
+            $lines[] = 'STATUS:CONFIRMED';
+            $lines[] = 'BEGIN:VALARM';
+            $lines[] = 'TRIGGER:-PT30M';
+            $lines[] = 'ACTION:DISPLAY';
+            $lines[] = 'DESCRIPTION:' . $escapeIcs('Pengingat: ' . $schedule->title . ' dimulai 30 menit lagi');
+            $lines[] = 'END:VALARM';
+            $lines[] = 'END:VEVENT';
+        }
+
+        $lines[] = 'END:VCALENDAR';
+        $icsBody = implode("\r\n", $lines) . "\r\n";
+
+        return response($icsBody, 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'inline; filename="jadwal-kajian-sangatta.ics"',
+            'Cache-Control' => 'public, max-age=1800',
         ]);
     }
 

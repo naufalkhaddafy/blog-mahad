@@ -17,10 +17,30 @@ class SiteSettingController extends Controller
     {
         $isSuperAdmin = request()->user()?->hasRole('super-admin') ?? false;
 
+        $lastBackup = null;
+        if ($isSuperAdmin) {
+            $dir = storage_path('app/private/backups');
+            $files = is_dir($dir) ? (glob($dir . '/backup_*.tar.gz') ?: []) : [];
+            if (! empty($files)) {
+                usort($files, fn ($a, $b) => filemtime($b) <=> filemtime($a));
+                $latest = $files[0];
+                $lastBackup = [
+                    'file_name' => basename($latest),
+                    'size_bytes' => (int) (@filesize($latest) ?: 0),
+                    'created_at' => date('c', (int) (@filemtime($latest) ?: time())),
+                ];
+            }
+            $jobStatus = \Illuminate\Support\Facades\Cache::get(\App\Jobs\CreateBackupJob::STATUS_CACHE_KEY);
+        } else {
+            $jobStatus = null;
+        }
+
         return Inertia::render('settings/site', [
             'settings' => SiteSetting::allCached(),
             'aiSettings' => $isSuperAdmin ? SiteSetting::getAiPublicMeta() : null,
             'backupSettings' => $isSuperAdmin ? SiteSetting::getBackupConfig() : null,
+            'lastBackup' => $lastBackup,
+            'backupJobStatus' => is_array($jobStatus) ? $jobStatus : null,
             'canManageAi' => $isSuperAdmin,
         ]);
     }
@@ -35,6 +55,7 @@ class SiteSettingController extends Controller
             'social_instagram' => 'nullable|string|max:255',
             'social_youtube' => 'nullable|string|max:255',
             'social_telegram' => 'nullable|string|max:255',
+            'whatsapp_channel_url' => 'nullable|string|max:255',
             'announcement_enabled' => 'nullable|boolean',
             'announcement_text' => 'nullable|string|max:255',
             'announcement_url' => 'nullable|string|max:255',
@@ -50,6 +71,7 @@ class SiteSettingController extends Controller
             'social_instagram' => $validated['social_instagram'] ?? '',
             'social_youtube' => $validated['social_youtube'] ?? '',
             'social_telegram' => $validated['social_telegram'] ?? '',
+            'whatsapp_channel_url' => $validated['whatsapp_channel_url'] ?? '',
             'announcement_enabled' => $request->boolean('announcement_enabled'),
             'announcement_text' => $validated['announcement_text'] ?? '',
             'announcement_url' => $validated['announcement_url'] ?? '',

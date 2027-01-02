@@ -124,18 +124,53 @@ export default function PublicSchedules({ schedules = [], meta }: SchedulesPageP
             {/* Hero */}
             <section className="bg-brand-deep kis-arch-pattern text-brand-deep-foreground border-gold/25 border-b py-12 sm:py-16">
                 <Container className="max-w-6xl">
-                    <div className="max-w-2xl">
-                        <p className="text-gold text-[11px] font-semibold tracking-[0.22em] uppercase">
-                            Agenda Dakwah
-                        </p>
-                        <h1 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                            Jadwal Kajian &amp; Dauroh
-                        </h1>
-                        <GoldDivider tone="brand" className="my-4 w-32" />
-                        <p className="text-brand-deep-foreground/80 text-sm leading-relaxed sm:text-base">
-                            Klik jadwal untuk melihat detail lengkap, poster (lihat &amp; unduh), serta simpan
-                            langsung ke kalender sebagai pengingat 30 menit sebelumnya.
-                        </p>
+                    <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                        <div className="max-w-2xl">
+                            <p className="text-gold text-[11px] font-semibold tracking-[0.22em] uppercase">
+                                Agenda Dakwah
+                            </p>
+                            <h1 className="font-heading mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+                                Jadwal Kajian &amp; Dauroh
+                            </h1>
+                            <GoldDivider tone="brand" className="my-4 w-32" />
+                            <p className="text-brand-deep-foreground/80 text-sm leading-relaxed sm:text-base">
+                                Klik jadwal untuk melihat detail lengkap, poster (lihat &amp; unduh), serta simpan
+                                langsung ke kalender sebagai pengingat 30 menit sebelumnya.
+                            </p>
+                        </div>
+
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
+                            <a
+                                href="/jadwal-kajian.ics"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    const feedUrl = `${window.location.origin}/jadwal-kajian.ics`;
+                                    window.location.href = feedUrl.replace(/^https?:/, 'webcal:');
+                                }}
+                                className="bg-gold text-gold-foreground hover:bg-gold/90 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors sm:text-sm"
+                                title="Berlangganan semua jadwal kajian sekaligus (otomatis update di Apple/Google Calendar)"
+                            >
+                                <CalendarPlus className="size-4" />
+                                Langganan Kalender
+                            </a>
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    const feedUrl = `${window.location.origin}/jadwal-kajian.ics`;
+                                    try {
+                                        await navigator.clipboard.writeText(feedUrl);
+                                        toast.success('Link feed kalender (.ics) berhasil disalin!');
+                                    } catch {
+                                        toast.error('Gagal menyalin link feed.');
+                                    }
+                                }}
+                                className="border-gold/40 bg-white/5 text-brand-deep-foreground hover:border-gold hover:text-gold inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2.5 text-xs font-semibold transition-colors sm:text-sm"
+                                title="Salin URL feed .ics untuk ditempel di Google Calendar (Add by URL)"
+                            >
+                                <Copy className="size-3.5" />
+                                Salin Link Feed
+                            </button>
+                        </div>
                     </div>
                 </Container>
             </section>

@@ -107,7 +107,8 @@ class BlogController extends Controller
             'prayerTimes' => $this->getPrayerTimes(),
             'meta' => (object) [
                 'title' => 'Kajian Islam Sangatta - kajianislamsangatta.com',
-                'description' => "Kajian Islam Sangatta, Media belajar Islam untuk memperdalam pemahaman tentang Al-Qur'an dan As-Sunnah sesuai dengan pemahaman Salaf - kajianislamsangatta.com",
+                'description' => trim((string) \App\Models\SiteSetting::getValue('site_tagline', ''))
+                    ?: "Kajian Islam Sangatta, Media belajar Islam untuk memperdalam pemahaman tentang Al-Qur'an dan As-Sunnah sesuai dengan pemahaman Salaf - kajianislamsangatta.com",
                 'url' => url()->current(),
                 'image' => asset('assets/logo-kis-share-new.png'),
                 'type' => 'website',

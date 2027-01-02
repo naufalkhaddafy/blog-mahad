@@ -38,9 +38,18 @@ interface DiskInfo {
     backups_bytes: number;
 }
 
+interface AudioAudit {
+    orphan_count: number;
+    orphan_bytes: number;
+    orphan_paths: string[];
+    missing_count: number;
+    missing_rows: Array<{ id: number; title: string; file_path: string }>;
+}
+
 interface SystemHealthProps {
     checks: ServiceCheck[];
     disk: DiskInfo;
+    audioAudit?: AudioAudit;
     phpVersion: string;
     laravelVersion: string;
     appVersion: string;
@@ -75,6 +84,7 @@ const iconMap: Record<string, any> = {
 export default function SystemHealth({
     checks,
     disk,
+    audioAudit,
     phpVersion,
     laravelVersion,
     appVersion,
@@ -86,6 +96,26 @@ export default function SystemHealth({
     const [refreshing, setRefreshing] = useState(false);
     const [clearing, setClearing] = useState(false);
     const [testingWebhook, setTestingWebhook] = useState(false);
+    const [cleaningMode, setCleaningMode] = useState<'orphans' | 'missing' | null>(null);
+
+    const handleCleanupAudio = (mode: 'orphans' | 'missing') => {
+        const msg =
+            mode === 'orphans'
+                ? 'Hapus semua file MP3 yatim yang tidak tercatat di database?'
+                : 'Hapus semua baris rekaman di database yang file fisiknya sudah tidak ada?';
+        if (!confirm(msg)) return;
+        setCleaningMode(mode);
+        router.post(
+            '/system-health/cleanup-audio',
+            { mode },
+            {
+                preserveScroll: true,
+                onSuccess: () => toast.success('Pembersihan penyimpanan audio selesai'),
+                onError: () => toast.error('Gagal membersihkan penyimpanan audio'),
+                onFinish: () => setCleaningMode(null),
+            },
+        );
+    };
 
     const okCount = checks.filter((c) => c.ok).length;
     const usedBytes = Math.max(0, disk.total_bytes - disk.free_bytes);
@@ -94,7 +124,7 @@ export default function SystemHealth({
     const handleRefresh = () => {
         setRefreshing(true);
         router.reload({
-            only: ['checks', 'disk'],
+            only: ['checks', 'disk', 'audioAudit'],
             onFinish: () => setRefreshing(false),
         });
     };
@@ -311,6 +341,95 @@ export default function SystemHealth({
                         </CardContent>
                     </Card>
                 </div>
+
+                {audioAudit && (
+                    <Card className="min-w-0 overflow-hidden">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base">
+                                <HardDrive className="size-4 text-primary" />
+                                Audit Penyimpanan Audio
+                            </CardTitle>
+                            <CardDescription>
+                                Mendeteksi file MP3 yatim (tidak tercatat di DB) dan baris rekaman DB yang file fisiknya hilang.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-4 md:grid-cols-2">
+                            <div className="space-y-3 rounded-lg border p-4">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p className="text-sm font-semibold">File Audio Yatim (Disk)</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {audioAudit.orphan_count} file • {formatBytes(audioAudit.orphan_bytes)}
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={audioAudit.orphan_count > 0 ? 'destructive' : 'outline'}
+                                        disabled={audioAudit.orphan_count === 0 || cleaningMode !== null}
+                                        onClick={() => handleCleanupAudio('orphans')}
+                                    >
+                                        {cleaningMode === 'orphans' ? 'Menghapus...' : 'Bersihkan'}
+                                    </Button>
+                                </div>
+                                {audioAudit.orphan_count > 0 ? (
+                                    <ul className="max-h-28 space-y-1 overflow-y-auto rounded border bg-muted/40 p-2 font-mono text-[11px]">
+                                        {audioAudit.orphan_paths.slice(0, 10).map((p) => (
+                                            <li key={p} className="truncate">{p}</li>
+                                        ))}
+                                        {audioAudit.orphan_count > 10 && (
+                                            <li className="text-muted-foreground">
+                                                ...dan {audioAudit.orphan_count - 10} file lainnya
+                                            </li>
+                                        )}
+                                    </ul>
+                                ) : (
+                                    <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                                        Bersih — tidak ada file yatim.
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="space-y-3 rounded-lg border p-4">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p className="text-sm font-semibold">Baris DB Tanpa File</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {audioAudit.missing_count} rekaman
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={audioAudit.missing_count > 0 ? 'destructive' : 'outline'}
+                                        disabled={audioAudit.missing_count === 0 || cleaningMode !== null}
+                                        onClick={() => handleCleanupAudio('missing')}
+                                    >
+                                        {cleaningMode === 'missing' ? 'Menghapus...' : 'Bersihkan'}
+                                    </Button>
+                                </div>
+                                {audioAudit.missing_count > 0 ? (
+                                    <ul className="max-h-28 space-y-1 overflow-y-auto rounded border bg-muted/40 p-2 text-[11px]">
+                                        {audioAudit.missing_rows.slice(0, 10).map((r) => (
+                                            <li key={r.id} className="truncate">
+                                                #{r.id} — {r.title}
+                                            </li>
+                                        ))}
+                                        {audioAudit.missing_count > 10 && (
+                                            <li className="text-muted-foreground">
+                                                ...dan {audioAudit.missing_count - 10} rekaman lainnya
+                                            </li>
+                                        )}
+                                    </ul>
+                                ) : (
+                                    <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                                        Bersih — semua baris DB punya file audio.
+                                    </p>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </AppLayout>
     );

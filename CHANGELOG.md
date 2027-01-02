@@ -12,6 +12,30 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [v1.6.0] — 2027-01-02
+
+*Branch: `dev` → `main`*
+
+### Added
+- **Feed Langganan Kalender Publik (`/jadwal-kajian.ics`):**
+  - Endpoint `GET /jadwal-kajian.ics` (`text/calendar`, RFC 5545, WITA `Asia/Makassar`, `REFRESH-INTERVAL:PT6H`, `RRULE:FREQ=WEEKLY` untuk rutin, `VALARM -PT30M`, melewati event sekali jalan yang sudah lewat).
+  - Menambahkan **`LAST-MODIFIED`** dan **`SEQUENCE`** (integer monotonik dari `updated_at`) pada feed `/jadwal-kajian.ics` maupun unduhan satuan `/jadwal-kajian/{schedule}/ics` agar aplikasi kalender lebih akurat memperbarui jadwal yang diedit.
+  - Tombol **Langganan Kalender** (`webcal://...`) dan **Salin Link Feed** pada hero halaman `/jadwal-kajian`.
+- **Audit & Cleanup Penyimpanan Audio (`/system-health`):**
+  - `auditAudioStorage()` dan endpoint `POST /system-health/cleanup-audio` (`super-admin`) untuk mendeteksi dan membersihkan file MP3 yatim di disk maupun baris rekaman DB tanpa file fisik (tercatat di `ActivityLog`, mengabaikan rekaman berstatus `recording`).
+- **Status Backup Terakhir & Tombol "Backup Sekarang" (`/settings/site`):**
+  - Menampilkan nama arsip `.tar.gz` terakhir, ukuran, waktu selesai (WITA), indikator job yang sedang berjalan, serta tombol pemicu backup manual langsung di kartu **Backup Otomatis**.
+- **Pengaturan `whatsapp_channel_url` (`/settings/site`):**
+  - Menambahkan field Link Channel WhatsApp dan menghubungkannya bersama `social_telegram` ke footer dan kartu CTA *"Tetap Terhubung"* di beranda `/` (fallback ke tautan resmi lama bila kosong).
+- **Tombol Aksi Langsung di Banner Highlight Beranda:**
+  - Menambahkan tombol **`Detail`** dan **`Kalender`** (Google Calendar) langsung di banner countdown kajian terdekat pada beranda `/`.
+
+### Changed
+- **Meta Description SEO Beranda:** `site_tagline` dari `/settings/site` kini digunakan sebagai meta description default halaman `/`.
+- **Deduplikasi Highlight Jadwal Beranda:** Jadwal yang sudah tampil di banner highlight countdown tidak lagi diduplikasi di list/tabel bawahnya (kontainer tabel otomatis disembunyikan jika hanya ada 1 jadwal aktif).
+
+---
+
 ## [v1.5.0] — 2027-01-02
 
 *Branch: `dev` → `main`*
@@ -202,6 +226,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+[v1.6.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.5.0...v1.6.0
 [v1.5.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.2...v1.5.0
 [v1.4.2]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.1...v1.4.2
 [v1.4.1]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.0...v1.4.1

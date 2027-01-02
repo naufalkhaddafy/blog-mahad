@@ -44,6 +44,11 @@ export function ScheduleTableSection({ schedules = [] }: { schedules: PublicSche
         [schedules, nowMs],
     );
 
+    const tableSchedules = useMemo(
+        () => sortedSchedules.filter((sch) => sch.id !== nearest?.item.id),
+        [sortedSchedules, nearest],
+    );
+
     if (schedules.length === 0) {
         return null;
     }
@@ -70,10 +75,17 @@ export function ScheduleTableSection({ schedules = [] }: { schedules: PublicSche
 
                 {/* Live Countdown Banner to Nearest Upcoming Kajian */}
                 {nearest && countdown && (
-                    <button
-                        type="button"
+                    <div
+                        role="button"
+                        tabIndex={0}
                         onClick={() => setSelected(nearest.item)}
-                        className="bg-brand-deep kis-arch-pattern text-brand-deep-foreground border-gold/40 mt-6 flex w-full cursor-pointer flex-col items-start justify-between gap-4 rounded-2xl border p-4 text-left transition-opacity hover:opacity-95 sm:flex-row sm:items-center sm:p-5"
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelected(nearest.item);
+                            }
+                        }}
+                        className="bg-brand-deep kis-arch-pattern text-brand-deep-foreground border-gold/40 mt-6 flex w-full cursor-pointer flex-col items-start justify-between gap-4 rounded-2xl border p-4 text-left transition-opacity hover:opacity-95 lg:flex-row lg:items-center sm:p-5"
                     >
                         <div className="w-full min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -109,36 +121,61 @@ export function ScheduleTableSection({ schedules = [] }: { schedules: PublicSche
                             )}
                         </div>
 
-                        {!nearest.ongoing && (
-                            <div className="flex shrink-0 items-center gap-2 tabular-nums">
-                                {[
-                                    { val: pad2(countdown.days), lbl: 'Hari' },
-                                    { val: pad2(countdown.hours), lbl: 'Jam' },
-                                    { val: pad2(countdown.minutes), lbl: 'Mnt' },
-                                    { val: pad2(countdown.seconds), lbl: 'Dtk' },
-                                ].map((unit) => (
-                                    <div
-                                        key={unit.lbl}
-                                        className="border-gold/35 bg-black/25 min-w-[46px] rounded-xl border px-2 py-1.5 text-center backdrop-blur-xs sm:min-w-[54px]"
-                                    >
-                                        <p className="text-gold text-base font-bold leading-none sm:text-xl">
-                                            {unit.val}
-                                        </p>
-                                        <p className="text-brand-deep-foreground/70 mt-0.5 text-[9px] uppercase tracking-wider">
-                                            {unit.lbl}
-                                        </p>
-                                    </div>
-                                ))}
+                        <div className="flex w-full shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:w-auto lg:flex-col lg:items-end lg:gap-2.5">
+                            {!nearest.ongoing && (
+                                <div className="flex shrink-0 items-center gap-2 tabular-nums">
+                                    {[
+                                        { val: pad2(countdown.days), lbl: 'Hari' },
+                                        { val: pad2(countdown.hours), lbl: 'Jam' },
+                                        { val: pad2(countdown.minutes), lbl: 'Mnt' },
+                                        { val: pad2(countdown.seconds), lbl: 'Dtk' },
+                                    ].map((unit) => (
+                                        <div
+                                            key={unit.lbl}
+                                            className="border-gold/35 bg-black/25 min-w-[46px] rounded-xl border px-2 py-1.5 text-center backdrop-blur-xs sm:min-w-[54px]"
+                                        >
+                                            <p className="text-gold text-base font-bold leading-none sm:text-xl">
+                                                {unit.val}
+                                            </p>
+                                            <p className="text-brand-deep-foreground/70 mt-0.5 text-[9px] uppercase tracking-wider">
+                                                {unit.lbl}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div
+                                className="flex flex-nowrap items-center gap-2"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setSelected(nearest.item)}
+                                    className="border-gold/40 bg-black/20 text-brand-deep-foreground hover:border-gold hover:text-gold inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+                                >
+                                    <Eye className="size-3.5 shrink-0" /> Detail
+                                </button>
+                                <a
+                                    href={getGoogleCalendarUrl(nearest.item)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="Simpan ke Google Calendar"
+                                    className="bg-gold text-gold-foreground hover:bg-gold/90 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+                                >
+                                    <CalendarPlus className="size-3.5 shrink-0" /> Kalender
+                                </a>
                             </div>
-                        )}
-                    </button>
+                        </div>
+                    </div>
                 )}
 
                 {/* Responsive Schedule List (Mobile) + Table (Desktop) — Zero X-scroll */}
+                {tableSchedules.length > 0 && (
                 <div className="border-border bg-card mt-5 overflow-hidden rounded-2xl border">
                     {/* Mobile Stacked List */}
                     <div className="divide-border/70 divide-y md:hidden">
-                        {sortedSchedules.map((sch) => {
+                        {tableSchedules.map((sch) => {
                             const highlight = getScheduleHighlightState(sch, nowMs);
                             const isHighlighted = highlight === 'upcoming' || highlight === 'ongoing';
                             const isPast = highlight === 'past';
@@ -252,7 +289,7 @@ export function ScheduleTableSection({ schedules = [] }: { schedules: PublicSche
                                 </tr>
                             </thead>
                             <tbody className="divide-border/70 divide-y">
-                                {sortedSchedules.map((sch) => {
+                                {tableSchedules.map((sch) => {
                                     const highlight = getScheduleHighlightState(sch, nowMs);
                                     const isHighlighted = highlight === 'upcoming' || highlight === 'ongoing';
                                     const isPast = highlight === 'past';
@@ -353,6 +390,7 @@ export function ScheduleTableSection({ schedules = [] }: { schedules: PublicSche
                         </table>
                     </div>
                 </div>
+                )}
             </Container>
 
             <ScheduleDetailDialog

@@ -13,7 +13,7 @@ import { asset, getLimitTextContent } from '@/lib/utils';
 import BlogLayout from '@/layouts/BlogLayout';
 import { BannerProps } from '@/pages/Banner/Index';
 import { PostProps } from '@/pages/Posts/Partials/Type';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     ArrowUpRight,
@@ -125,6 +125,14 @@ const Index = ({
     prayerTimes = null,
 }: IndexProps) => {
     const { setChannelPlay, setPlaylist, channel: activeChannel, channelUpdates } = useRadio();
+    const { site_settings } = usePage<{
+        site_settings?: { whatsapp_channel_url?: string; social_telegram?: string };
+    }>().props;
+    const whatsappChannelUrl =
+        (site_settings?.whatsapp_channel_url ?? '').trim() ||
+        'https://whatsapp.com/channel/0029Vb6el0O6WaKuf6lIDo32';
+    const telegramUrl =
+        (site_settings?.social_telegram ?? '').trim() || 'https://t.me/kajianislamsangatta';
     const [selectedChannelIdx, setSelectedChannelIdx] = useState(0);
     const [activePoster, setActivePoster] = useState<PostProps | null>(null);
     const posterSwiperRef = useRef<SwiperType | null>(null);
@@ -758,7 +766,7 @@ const Index = ({
                         </div>
                         <div className="flex flex-col justify-center gap-3 p-7 sm:p-9 lg:col-span-5 lg:p-12">
                             <a
-                                href="https://whatsapp.com/channel/0029Vb6el0O6WaKuf6lIDo32"
+                                href={whatsappChannelUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center justify-between rounded-full px-6 py-3.5 text-sm font-semibold transition-colors"
@@ -767,7 +775,7 @@ const Index = ({
                                 <ArrowUpRight className="size-4" />
                             </a>
                             <a
-                                href="https://t.me/kajianislamsangatta"
+                                href={telegramUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex items-center justify-between rounded-full border px-6 py-3.5 text-sm font-semibold transition-colors"

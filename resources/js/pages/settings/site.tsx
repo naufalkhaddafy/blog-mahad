@@ -22,6 +22,7 @@ interface SiteSettingsData {
     social_instagram: string;
     social_youtube: string;
     social_telegram: string;
+    whatsapp_channel_url: string;
     announcement_enabled: string;
     announcement_text: string;
     announcement_url: string;
@@ -47,6 +48,25 @@ interface BackupSettingsData {
     include_recordings: boolean;
     retention_count: number;
 }
+
+interface LastBackupMeta {
+    file_name: string;
+    size_bytes: number;
+    created_at: string;
+}
+
+interface BackupJobStatusMeta {
+    status: 'queued' | 'running' | 'completed' | 'failed';
+    step?: string;
+    error?: string | null;
+}
+
+const formatBackupBytes = (bytes: number) => {
+    if (bytes <= 0) return '0 B';
+    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1073741824) return `${(bytes / 1048576).toFixed(2)} MB`;
+    return `${(bytes / 1073741824).toFixed(2)} GB`;
+};
 
 const DAY_OPTIONS = [
     { value: 0, label: 'Ahad (Minggu)' },
@@ -80,13 +100,18 @@ export default function SiteSettings({
     settings,
     aiSettings = null,
     backupSettings = null,
+    lastBackup = null,
+    backupJobStatus = null,
     canManageAi = false,
 }: {
     settings: SiteSettingsData;
     aiSettings?: AiSettingsMeta | null;
     backupSettings?: BackupSettingsData | null;
+    lastBackup?: LastBackupMeta | null;
+    backupJobStatus?: BackupJobStatusMeta | null;
     canManageAi?: boolean;
 }) {
+    const [triggeringBackup, setTriggeringBackup] = useState(false);
     const [showKey, setShowKey] = useState(false);
     const [testingAi, setTestingAi] = useState(false);
     const [aiTestMsg, setAiTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -99,6 +124,7 @@ export default function SiteSettings({
         social_instagram: settings.social_instagram ?? '',
         social_youtube: settings.social_youtube ?? '',
         social_telegram: settings.social_telegram ?? '',
+        whatsapp_channel_url: settings.whatsapp_channel_url ?? '',
         announcement_enabled: settings.announcement_enabled === '1',
         announcement_text: settings.announcement_text ?? '',
         announcement_url: settings.announcement_url ?? '',
@@ -293,6 +319,16 @@ export default function SiteSettings({
                                         value={data.social_telegram}
                                         onChange={(e) => setData('social_telegram', e.target.value)}
                                     />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="whatsapp_channel_url">Link Channel WhatsApp</Label>
+                                    <Input
+                                        id="whatsapp_channel_url"
+                                        placeholder="https://whatsapp.com/channel/..."
+                                        value={data.whatsapp_channel_url}
+                                        onChange={(e) => setData('whatsapp_channel_url', e.target.value)}
+                                    />
+                                    <InputError message={errors.whatsapp_channel_url} />
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="stream_youtube_url">Link Live YouTube</Label>
@@ -558,6 +594,60 @@ export default function SiteSettings({
                                 </div>
                             </CardHeader>
                             <CardContent className="space-y-4">
+                                <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="min-w-0 space-y-0.5 text-xs">
+                                        <p className="font-semibold text-foreground">Status Backup Terakhir</p>
+                                        {backupJobStatus && (backupJobStatus.status === 'queued' || backupJobStatus.status === 'running') ? (
+                                            <p className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+                                                <Loader2 className="size-3.5 animate-spin" />
+                                                Sedang berjalan: {backupJobStatus.step || 'Memproses...'}
+                                            </p>
+                                        ) : lastBackup ? (
+                                            <p className="truncate text-muted-foreground">
+                                                <span className="font-mono text-foreground">{lastBackup.file_name}</span>
+                                                {' • '}
+                                                {formatBackupBytes(lastBackup.size_bytes)}
+                                                {' • '}
+                                                {new Date(lastBackup.created_at).toLocaleString('id-ID', {
+                                                    timeZone: 'Asia/Makassar',
+                                                    dateStyle: 'medium',
+                                                    timeStyle: 'short',
+                                                })}{' '}
+                                                WITA
+                                            </p>
+                                        ) : (
+                                            <p className="text-muted-foreground">Belum ada arsip backup `.tar.gz`.</p>
+                                        )}
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="secondary"
+                                        disabled={
+                                            triggeringBackup ||
+                                            backupJobStatus?.status === 'queued' ||
+                                            backupJobStatus?.status === 'running'
+                                        }
+                                        onClick={() => {
+                                            setTriggeringBackup(true);
+                                            router.post(
+                                                '/backup/create',
+                                                { include_recordings: backupForm.data.include_recordings },
+                                                {
+                                                    preserveScroll: true,
+                                                    onSuccess: () => toast.success('Backup dijadwalkan di queue Horizon!'),
+                                                    onError: () => toast.error('Gagal menjadwalkan backup.'),
+                                                    onFinish: () => setTriggeringBackup(false),
+                                                },
+                                            );
+                                        }}
+                                        className="shrink-0 gap-1.5"
+                                    >
+                                        {triggeringBackup ? <Loader2 className="size-3.5 animate-spin" /> : <DatabaseBackup className="size-3.5" />}
+                                        Backup Sekarang
+                                    </Button>
+                                </div>
+
                                 <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
                                     <div>
                                         <p className="text-sm font-medium">Aktifkan Backup Otomatis</p>
