@@ -123,6 +123,21 @@ class KajianSchedule extends Model
                         $ts = $rank === 4 ? -$start->getTimestamp() : $start->getTimestamp();
                         return sprintf('%d_%012d_%06d', $rank, $ts + 10000000000, (int) $s->sort_order);
                     })
+                    ->reject(static function ($s) use ($nowWita, $parseHM) {
+                        if (! in_array($s->type, ['dauroh', 'spesial'], true) || ! $s->schedule_date) {
+                            return false;
+                        }
+                        [$sh, $sm] = $parseHM($s->start_time, 18, 30);
+                        $hasEnd = $s->end_time && preg_match('/\d{1,2}[:.]\d{2}/', $s->end_time);
+                        [$eh, $em] = $hasEnd ? $parseHM($s->end_time, $sh + 1, $sm) : [$sh + 1, $sm + 30];
+                        $dateStr = $s->schedule_date->format('Y-m-d');
+                        $start = Carbon::createFromFormat('Y-m-d', $dateStr, 'Asia/Makassar')->setTime($sh, $sm, 0);
+                        $end = Carbon::createFromFormat('Y-m-d', $dateStr, 'Asia/Makassar')->setTime($eh, $em, 0);
+                        if ($end->lte($start)) {
+                            $end = $start->copy()->addMinutes(90);
+                        }
+                        return $end->lte($nowWita);
+                    })
                     ->take(5)
                     ->map(fn ($s) => [
                         'id' => $s->id,

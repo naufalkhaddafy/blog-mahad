@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { formatScheduleWaText } from '@/lib/calendarReminder';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -77,6 +78,7 @@ export default function SchedulesIndex({
     const [summaryLoading, setSummaryLoading] = useState(false);
     const [summaryText, setSummaryText] = useState('');
     const [copiedSummary, setCopiedSummary] = useState(false);
+    const [copiedScheduleId, setCopiedScheduleId] = useState<number | null>(null);
 
     const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
         title: '',
@@ -417,7 +419,29 @@ export default function SchedulesIndex({
                                         )}
                                     </div>
 
-                                    <div className="flex items-center justify-end gap-1.5 border-t pt-3">
+                                    <div className="flex flex-wrap items-center justify-end gap-1.5 border-t pt-3">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-8 gap-1 text-xs"
+                                            onClick={async () => {
+                                                try {
+                                                    await navigator.clipboard.writeText(formatScheduleWaText(item));
+                                                    setCopiedScheduleId(item.id);
+                                                    toast.success('Pengumuman WA disalin!');
+                                                    setTimeout(() => setCopiedScheduleId((p) => (p === item.id ? null : p)), 2000);
+                                                } catch {
+                                                    toast.error('Gagal menyalin teks.');
+                                                }
+                                            }}
+                                        >
+                                            {copiedScheduleId === item.id ? (
+                                                <Check className="size-3 text-emerald-600" />
+                                            ) : (
+                                                <Copy className="size-3" />
+                                            )}
+                                            WA
+                                        </Button>
                                         <Button variant="outline" size="sm" className="h-8 gap-1 text-xs" onClick={() => openEdit(item)}>
                                             <Pencil className="size-3" /> Edit
                                         </Button>

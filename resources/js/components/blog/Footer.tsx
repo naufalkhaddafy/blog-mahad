@@ -1,9 +1,29 @@
 import { asset } from '@/lib/utils';
 import useRadio from '@/hooks/useRadio';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowUpRight, Instagram, MapPin, Send } from 'lucide-react';
+import { ArrowUpRight, Instagram, Mail, MapPin, Phone, Send, Youtube } from 'lucide-react';
 import { Container } from '../Container';
 import { GoldDivider } from './GoldDivider';
+
+interface SiteSettingsProps {
+    site_name?: string;
+    site_tagline?: string;
+    contact_whatsapp?: string;
+    contact_email?: string;
+    social_instagram?: string;
+    social_youtube?: string;
+    social_telegram?: string;
+    stream_youtube_url?: string;
+}
+
+const buildWhatsappHref = (value: string): string => {
+    const trimmed = value.trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    const digits = trimmed.replace(/\D+/g, '');
+    if (!digits) return '';
+    const normalized = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
+    return `https://wa.me/${normalized}`;
+};
 
 const footerLinkClass =
     'text-sm text-brand-deep-foreground/75 transition-colors duration-150 hover:text-gold';
@@ -11,8 +31,26 @@ const footerLinkClass =
 export const Footer = () => {
     const year = new Date().getFullYear();
     const { channel } = useRadio();
-    const { app_version } = usePage<{ app_version?: string }>().props;
+    const { app_version, site_settings } = usePage<{
+        app_version?: string;
+        site_settings?: SiteSettingsProps;
+    }>().props;
     const hasPlayer = Boolean(channel.url || channel.file_path);
+
+    const siteName = site_settings?.site_name?.trim() || 'Kajian Islam Sangatta';
+    const siteTagline =
+        site_settings?.site_tagline?.trim() ||
+        "Media dakwah Islam ilmiah untuk memperdalam pemahaman Al-Qur'an dan As-Sunnah sesuai pemahaman Salaf.";
+    const contactEmail = (site_settings?.contact_email ?? '').trim();
+    const contactWhatsappRaw = (site_settings?.contact_whatsapp ?? '').trim();
+    const contactWhatsappHref = contactWhatsappRaw ? buildWhatsappHref(contactWhatsappRaw) : '';
+    const telegramUrl =
+        (site_settings?.social_telegram ?? '').trim() || 'https://t.me/kajianislamsangatta';
+    const instagramUrl =
+        (site_settings?.social_instagram ?? '').trim() ||
+        'https://www.instagram.com/galeripostersangatta';
+    const youtubeUrl = (site_settings?.social_youtube ?? '').trim();
+    const streamYoutubeUrl = (site_settings?.stream_youtube_url ?? '').trim();
 
     return (
         <footer
@@ -29,7 +67,7 @@ export const Footer = () => {
                             <span className="border-gold/50 flex size-12 shrink-0 items-center justify-center rounded-xl border bg-white p-1">
                                 <img
                                     src={asset('assets/logo-kis-new.png')}
-                                    alt="Logo Kajian Islam Sangatta"
+                                    alt={`Logo ${siteName}`}
                                     className="h-full w-full object-contain"
                                     loading="lazy"
                                 />
@@ -39,17 +77,16 @@ export const Footer = () => {
                                     Ma&apos;had Ibnu Katsir
                                 </h4>
                                 <p className="text-gold text-[11px] font-semibold tracking-[0.22em] uppercase">
-                                    Kajian Islam Sangatta
+                                    {siteName}
                                 </p>
                             </div>
                         </div>
 
                         <p className="text-brand-deep-foreground/75 max-w-md text-sm leading-relaxed">
-                            Media dakwah Islam ilmiah untuk memperdalam pemahaman Al-Qur&apos;an dan
-                            As-Sunnah sesuai pemahaman Salaf.
+                            {siteTagline}
                         </p>
 
-                        <div className="border-brand-deep-foreground/15 bg-[#052a18] max-w-md rounded-2xl border p-4">
+                        <div className="border-brand-deep-foreground/15 bg-[#052a18] max-w-md space-y-3 rounded-2xl border p-4">
                             <div className="flex items-start gap-2.5">
                                 <MapPin className="text-gold mt-0.5 size-4 shrink-0" />
                                 <div className="min-w-0 flex-1">
@@ -71,6 +108,35 @@ export const Footer = () => {
                                     </a>
                                 </div>
                             </div>
+
+                            {(contactWhatsappHref || contactEmail) && (
+                                <div className="border-brand-deep-foreground/10 space-y-2 border-t pt-3 text-xs">
+                                    {contactWhatsappHref && (
+                                        <a
+                                            href={contactWhatsappHref}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-brand-deep-foreground/80 hover:text-gold flex items-center gap-2 transition-colors"
+                                        >
+                                            <Phone className="text-gold size-3.5 shrink-0" />
+                                            <span>
+                                                {/^https?:\/\//i.test(contactWhatsappRaw)
+                                                    ? 'WhatsApp Admin'
+                                                    : contactWhatsappRaw}
+                                            </span>
+                                        </a>
+                                    )}
+                                    {contactEmail && (
+                                        <a
+                                            href={`mailto:${contactEmail}`}
+                                            className="text-brand-deep-foreground/80 hover:text-gold flex items-center gap-2 break-all transition-colors"
+                                        >
+                                            <Mail className="text-gold size-3.5 shrink-0" />
+                                            <span>{contactEmail}</span>
+                                        </a>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -90,11 +156,8 @@ export const Footer = () => {
                                     </Link>
                                 </li>
                                 <li>
-                                    <Link
-                                        href="/belajar-islam?category=info-taklim"
-                                        className={footerLinkClass}
-                                    >
-                                        Info Kajian
+                                    <Link href="/jadwal-kajian" className={footerLinkClass}>
+                                        Jadwal Kajian
                                     </Link>
                                 </li>
                                 <li>
@@ -178,7 +241,7 @@ export const Footer = () => {
                                     <ArrowUpRight className="size-3.5" />
                                 </a>
                                 <a
-                                    href="https://t.me/kajianislamsangatta"
+                                    href={telegramUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="border-brand-deep-foreground/15 hover:border-gold hover:text-gold inline-flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors"
@@ -190,7 +253,7 @@ export const Footer = () => {
                                     <ArrowUpRight className="size-3.5" />
                                 </a>
                                 <a
-                                    href="https://www.instagram.com/galeripostersangatta"
+                                    href={instagramUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="border-brand-deep-foreground/15 hover:border-gold hover:text-gold inline-flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors"
@@ -201,6 +264,34 @@ export const Footer = () => {
                                     </span>
                                     <ArrowUpRight className="size-3.5" />
                                 </a>
+                                {youtubeUrl && (
+                                    <a
+                                        href={youtubeUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="border-brand-deep-foreground/15 hover:border-gold hover:text-gold inline-flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors"
+                                    >
+                                        <span className="inline-flex items-center gap-2">
+                                            <Youtube className="size-3.5" />
+                                            YouTube
+                                        </span>
+                                        <ArrowUpRight className="size-3.5" />
+                                    </a>
+                                )}
+                                {streamYoutubeUrl && streamYoutubeUrl !== youtubeUrl && (
+                                    <a
+                                        href={streamYoutubeUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="border-brand-deep-foreground/15 hover:border-gold hover:text-gold inline-flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors"
+                                    >
+                                        <span className="inline-flex items-center gap-2">
+                                            <Youtube className="size-3.5" />
+                                            Live YouTube
+                                        </span>
+                                        <ArrowUpRight className="size-3.5" />
+                                    </a>
+                                )}
                             </div>
                         </div>
                     </div>

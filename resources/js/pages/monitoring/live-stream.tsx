@@ -30,6 +30,7 @@ interface ChannelStats {
     channel_url: string;
     channel_image: string | null;
     channel_status: string;
+    auto_record?: boolean;
     streamstatus?: number | null;
     currentlisteners?: number;
     peaklisteners?: number | null;
@@ -287,6 +288,11 @@ export default function LiveStream({ channels }: { channels: ChannelStats[] }) {
                                                         <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-amber-700 ring-1 ring-inset ring-amber-500/35 dark:text-amber-400">
                                                             <span className="size-1.5 rounded-full bg-amber-500" />
                                                             {channel.channel_status === 'record' ? 'REKAMAN' : 'AKTIF'}
+                                                        </div>
+                                                    )}
+                                                    {channel.auto_record === false && (
+                                                        <div className="bg-muted text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase">
+                                                            Auto Rec OFF
                                                         </div>
                                                     )}
                                                 </div>

@@ -15,7 +15,11 @@ class RecordingController extends Controller
         $query = Recording::with('channel')->orderBy('created_at', 'desc');
 
         if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%');
+            $term = $request->search;
+            $query->where(function ($q) use ($term) {
+                $q->where('title', 'like', '%' . $term . '%')
+                    ->orWhereHas('channel', fn ($cq) => $cq->where('name', 'like', '%' . $term . '%'));
+            });
         }
 
         if ($request->filled('is_published')) {
@@ -49,7 +53,11 @@ class RecordingController extends Controller
             ->orderBy('created_at', 'desc');
 
         if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%');
+            $term = $request->search;
+            $query->where(function ($q) use ($term) {
+                $q->where('title', 'like', '%' . $term . '%')
+                    ->orWhereHas('channel', fn ($cq) => $cq->where('name', 'like', '%' . $term . '%'));
+            });
         }
 
         $recordings = $query->get()->map(function ($rec) {
@@ -346,5 +354,69 @@ class RecordingController extends Controller
         flashMessage('Success', 'Berhasil menghentikan rekaman secara manual.');
 
         return back();
+    }
+
+    public function bulkNormalizeTitle(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer|exists:recordings,id',
+        ]);
+
+        $recordings = Recording::whereIn('id', $validated['ids'])->get();
+        $updated = 0;
+
+        foreach ($recordings as $rec) {
+            $clean = self::normalizeRecordingTitle((string) $rec->title);
+            if ($clean !== '' && $clean !== $rec->title) {
+                $rec->update(['title' => $clean]);
+                $updated++;
+            }
+        }
+
+        if ($updated > 0) {
+            \App\Models\ActivityLog::record(
+                'recording.normalize_title',
+                "Menormalisasi judul {$updated} rekaman audio",
+                'Recording',
+            );
+            PublicCache::flush();
+        }
+
+        flashMessage(
+            'Success',
+            $updated > 0
+                ? "Berhasil merapikan judul {$updated} rekaman."
+                : 'Semua judul rekaman terpilih sudah rapi.',
+        );
+
+        return back();
+    }
+
+    public static function normalizeRecordingTitle(string $raw): string
+    {
+        $title = trim($raw);
+        if ($title === '') {
+            return '';
+        }
+
+        // Preserve trailing timestamp suffix e.g. " - 02 Jan 2027 05:22 WITA"
+        $suffix = '';
+        if (preg_match('/\s*-\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\s+\d{2}[:.]\d{2}\s+WITA)$/u', $title, $m)) {
+            $suffix = ' - ' . preg_replace('/\s+/u', ' ', trim($m[1]));
+            $title = trim(substr($title, 0, -strlen($m[0])));
+        }
+
+        // Remove redundant LIVE / ONAIR markers at start or as standalone segment
+        $title = preg_replace('/^(?:\[?(?:live|on\s*air)\]?\s*(?:\|\||[|\-:•—]+)\s*)+/iu', '', $title) ?? $title;
+        $title = preg_replace('/\s*\|\|\s*(?:live|on\s*air)\s*(?=\|\||$)/iu', '', $title) ?? $title;
+
+        // Clean repeated delimiters & whitespace
+        $title = preg_replace('/(?:\s*\|\|\s*){2,}/u', ' || ', $title) ?? $title;
+        $title = preg_replace('/\s*\|\|\s*/u', ' || ', $title) ?? $title;
+        $title = preg_replace('/\s+/u', ' ', $title) ?? $title;
+        $title = trim($title, " \t\n\r\0\x0B|-:•—");
+
+        return $title . $suffix;
     }
 }

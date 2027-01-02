@@ -9,8 +9,8 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
-import { Eye, EyeOff, Globe, KeyRound, Loader2, Megaphone, Save, Share2, Sparkles, Trash2 } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { DatabaseBackup, Eye, EyeOff, Globe, KeyRound, Loader2, Megaphone, Save, Share2, Sparkles, Trash2 } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -39,6 +39,25 @@ interface AiSettingsMeta {
     ai_api_key_hint: string;
 }
 
+interface BackupSettingsData {
+    auto_enabled: boolean;
+    frequency: 'daily' | 'weekly' | 'monthly';
+    day_of_week: number;
+    time_wita: string;
+    include_recordings: boolean;
+    retention_count: number;
+}
+
+const DAY_OPTIONS = [
+    { value: 0, label: 'Ahad (Minggu)' },
+    { value: 1, label: 'Senin' },
+    { value: 2, label: 'Selasa' },
+    { value: 3, label: 'Rabu' },
+    { value: 4, label: 'Kamis' },
+    { value: 5, label: 'Jumat' },
+    { value: 6, label: 'Sabtu' },
+];
+
 const PROVIDER_DEFAULTS: Record<AiSettingsMeta['ai_provider'], { label: string; model: string; placeholder: string }> = {
     gemini: { label: 'Google Gemini', model: 'gemini-2.0-flash', placeholder: 'AIza...' },
     openai: { label: 'OpenAI', model: 'gpt-4o-mini', placeholder: 'sk-...' },
@@ -60,10 +79,12 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function SiteSettings({
     settings,
     aiSettings = null,
+    backupSettings = null,
     canManageAi = false,
 }: {
     settings: SiteSettingsData;
     aiSettings?: AiSettingsMeta | null;
+    backupSettings?: BackupSettingsData | null;
     canManageAi?: boolean;
 }) {
     const [showKey, setShowKey] = useState(false);
@@ -148,6 +169,24 @@ export default function SiteSettings({
         } finally {
             setTestingAi(false);
         }
+    };
+
+    const backupForm = useForm<BackupSettingsData>({
+        auto_enabled: backupSettings?.auto_enabled ?? true,
+        frequency: backupSettings?.frequency ?? 'weekly',
+        day_of_week: backupSettings?.day_of_week ?? 0,
+        time_wita: backupSettings?.time_wita ?? '02:00',
+        include_recordings: backupSettings?.include_recordings ?? false,
+        retention_count: backupSettings?.retention_count ?? 4,
+    });
+
+    const submitBackup: FormEventHandler = (e) => {
+        e.preventDefault();
+        backupForm.put('/settings/site/backup', {
+            preserveScroll: true,
+            onSuccess: () => toast.success('Pengaturan backup otomatis disimpan!'),
+            onError: () => toast.error('Periksa kembali pengaturan backup.'),
+        });
     };
 
     return (
@@ -492,6 +531,142 @@ export default function SiteSettings({
                                     <Button type="submit" disabled={aiForm.processing} className="gap-1.5">
                                         <Save className="size-4" />
                                         {aiForm.processing ? 'Menyimpan...' : 'Simpan Config AI'}
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </form>
+                )}
+
+                {canManageAi && backupSettings && (
+                    <form onSubmit={submitBackup} className="mt-8 space-y-4 border-t pt-6">
+                        <Card>
+                            <CardHeader className="pb-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <CardTitle className="flex items-center gap-2 text-base">
+                                            <DatabaseBackup className="size-4 text-primary" />
+                                            Backup Otomatis (.tar.gz)
+                                        </CardTitle>
+                                        <CardDescription>
+                                            Jadwalkan arsip backup database &amp; media otomatis lewat queue Horizon (zona waktu WITA).
+                                        </CardDescription>
+                                    </div>
+                                    <Button variant="outline" size="sm" asChild>
+                                        <Link href="/backup">Kelola Arsip Backup</Link>
+                                    </Button>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                                    <div>
+                                        <p className="text-sm font-medium">Aktifkan Backup Otomatis</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            Menjalankan CreateBackupJob sesuai jadwal di bawah secara otomatis.
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        checked={backupForm.data.auto_enabled}
+                                        onCheckedChange={(v) => backupForm.setData('auto_enabled', v)}
+                                    />
+                                </div>
+
+                                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="backup_frequency">Frekuensi</Label>
+                                        <select
+                                            id="backup_frequency"
+                                            value={backupForm.data.frequency}
+                                            onChange={(e) =>
+                                                backupForm.setData(
+                                                    'frequency',
+                                                    e.target.value as BackupSettingsData['frequency'],
+                                                )
+                                            }
+                                            className="h-9 rounded-md border bg-background px-3 text-sm"
+                                        >
+                                            <option value="daily">Harian</option>
+                                            <option value="weekly">Mingguan</option>
+                                            <option value="monthly">Bulanan (Tanggal 1)</option>
+                                        </select>
+                                        <InputError message={backupForm.errors.frequency} />
+                                    </div>
+
+                                    {backupForm.data.frequency === 'weekly' && (
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="backup_day_of_week">Hari</Label>
+                                            <select
+                                                id="backup_day_of_week"
+                                                value={backupForm.data.day_of_week}
+                                                onChange={(e) =>
+                                                    backupForm.setData('day_of_week', Number(e.target.value))
+                                                }
+                                                className="h-9 rounded-md border bg-background px-3 text-sm"
+                                            >
+                                                {DAY_OPTIONS.map((d) => (
+                                                    <option key={d.value} value={d.value}>
+                                                        {d.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError message={backupForm.errors.day_of_week} />
+                                        </div>
+                                    )}
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="backup_time_wita">Jam Eksekusi (WITA)</Label>
+                                        <Input
+                                            id="backup_time_wita"
+                                            type="time"
+                                            value={backupForm.data.time_wita}
+                                            onChange={(e) => backupForm.setData('time_wita', e.target.value)}
+                                        />
+                                        <InputError message={backupForm.errors.time_wita} />
+                                    </div>
+                                </div>
+
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="backup_retention_count">Retensi (Simpan N Backup Terbaru)</Label>
+                                        <Input
+                                            id="backup_retention_count"
+                                            type="number"
+                                            min={1}
+                                            max={30}
+                                            value={backupForm.data.retention_count}
+                                            onChange={(e) =>
+                                                backupForm.setData(
+                                                    'retention_count',
+                                                    Math.max(1, Math.min(30, Number(e.target.value) || 1)),
+                                                )
+                                            }
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            Arsip `.tar.gz` yang lebih lama otomatis dihapus setelah backup baru selesai.
+                                        </p>
+                                        <InputError message={backupForm.errors.retention_count} />
+                                    </div>
+
+                                    <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                                        <div>
+                                            <p className="text-sm font-medium">Sertakan Rekaman Audio</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                Hati-hati: ukuran file arsip bisa jauh lebih besar jika diaktifkan.
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            checked={backupForm.data.include_recordings}
+                                            onCheckedChange={(v) =>
+                                                backupForm.setData('include_recordings', v)
+                                            }
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="flex justify-end pt-2">
+                                    <Button type="submit" disabled={backupForm.processing} className="gap-1.5">
+                                        <Save className="size-4" />
+                                        {backupForm.processing ? 'Menyimpan...' : 'Simpan Pengaturan Backup'}
                                     </Button>
                                 </div>
                             </CardContent>

@@ -12,6 +12,38 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+## [v1.5.0] — 2027-01-02
+
+*Branch: `dev` → `main`*
+
+### Added
+- **Toggle Auto-Record per Channel Radio (`/channels`):**
+  - Migrasi kolom `channels.auto_record` (boolean, default `true`), endpoint `POST /channels/{channel}/toggle-auto-record` (tercatat di `ActivityLog`), switch di form tambah/edit & tiap kartu channel, serta badge `Auto Rec OFF` pada `/radio/live-stream`.
+- **Pengaturan Backup Otomatis di Pengaturan Situs (`/settings/site`):**
+  - Kartu khusus `super-admin` untuk mengaktifkan/menonaktifkan backup terjadwal (`backup:auto`, zona waktu **WITA**), memilih frekuensi (`daily`, `weekly`, `monthly`), hari, jam eksekusi, retensi (`1–30` arsip `.tar.gz` terbaru), serta opsi sertakan rekaman audio.
+  - Seluruh key `backup_*` dikecualikan dari `SiteSetting::allCached()` publik dan `CreateBackupJob` otomatis menghapus arsip lama di luar retensi.
+- **SEO & Discovery Jadwal Kajian:**
+  - Menambahkan `/jadwal-kajian` ke sitemap XML (`sitemap-pages.blade.php`) dan `public/llms.txt`.
+  - Menambahkan Structured Data `Schema.org` `ItemList`/`Event` (JSON-LD, WITA `+08:00`) pada halaman `/jadwal-kajian` (ikut ter-render SSR).
+- **Salin Info WA 1-Klik (Admin & Publik):**
+  - Helper `formatScheduleWaText()` dan tombol salin teks pengumuman siap kirim WhatsApp di admin `/schedules`, kartu publik `/jadwal-kajian`, serta modal detail jadwal.
+- **Pencarian & Filter Pemateri (`/jadwal-kajian` & `/audio`):**
+  - Menambahkan input pencarian (judul, kitab, pemateri, lokasi) dan chip filter pemateri di `/jadwal-kajian`, serta memperluas pencarian `/audio` & `/recordings` agar ikut mencocokkan nama channel.
+- **Normalisasi Judul Rekaman Massal (`/recordings`):**
+  - Endpoint `POST /recordings/bulk-normalize-title` dan tombol **`Rapikan Judul`** untuk membersihkan marker `LIVE`/`ONAIR`, pemisah `||` berulang, dan spasi ganda dengan tetap menjaga timestamp WITA asli.
+
+### Changed
+- **Judul Rekaman Dominan / Terbaru (`ProcessChannelStatsJob`):** Melacak durasi aktif judul bermakna per sesi rekaman di Redis (`count` & `last_seen`) — judul paling lama aktif menang (seri → terbaru), diperbarui selama siaran berjalan dan difinalisasi dengan timestamp mulai asli.
+- **Auto-Hapus Rekaman Pendek (`< 3 menit`):** Menunggu `0,5 detik` setelah FFmpeg dihentikan sebelum mengukur durasi (`ffprobe`, fallback `64kbps`). Rekaman yang belum di-publish manual dengan durasi `< 180` detik otomatis dihapus (file disk + baris DB + key Redis). Rekaman `>= 180` detik tetap berstatus **Draft** (tidak auto-publish).
+- **Auto-Hide Jadwal Selesai di Beranda:** `KajianSchedule::cachedTopUpcoming()` menyembunyikan jadwal `dauroh`/`spesial` yang sudah lewat dari 5 slot beranda `/` dan marquee atas (`/jadwal-kajian` tetap menampilkan arsip `Selesai`).
+- **Koneksi `site_settings` ke `Footer`:** `site_name`, `site_tagline`, `contact_whatsapp` (`wa.me`), `contact_email` (`mailto:`), `social_telegram`, `social_instagram`, `social_youtube`, dan `stream_youtube_url` kini tampil dinamis di footer (dengan fallback tautan resmi bila kosong).
+
+### Fixed
+- **Tombol Aksi `/jadwal-kajian` & Modal Detail:** Diubah ke `flex-nowrap` dengan `whitespace-nowrap` agar semua tombol (`Detail`, `G. Calendar`/`Google Calendar`, `.ICS`, `Salin WA`) tetap sejajar rapi dalam 1 baris.
+- **Link Footer & Konsistensi:** Tautan *Info Kajian* di footer diarahkan ke `/jadwal-kajian`.
+
+---
+
 ## [v1.4.2] — 2027-01-02
 
 *Branch: `dev` → `main`*
@@ -170,6 +202,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) 
 
 ---
 
+[v1.5.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.2...v1.5.0
 [v1.4.2]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.1...v1.4.2
 [v1.4.1]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.4.0...v1.4.1
 [v1.4.0]: https://github.com/naufalkhaddafy/blog-mahad/compare/v1.3.2...v1.4.0

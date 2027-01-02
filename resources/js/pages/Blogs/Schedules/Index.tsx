@@ -3,7 +3,9 @@ import { ScheduleDetailDialog } from '@/components/blog/ScheduleDetailDialog';
 import { Container } from '@/components/Container';
 import BlogLayout from '@/layouts/BlogLayout';
 import {
+    buildScheduleJsonLd,
     formatScheduleDate,
+    formatScheduleWaText,
     getGoogleCalendarUrl,
     getIcsUrl,
     getScheduleHighlightState,
@@ -19,15 +21,20 @@ import {
     BookOpen,
     CalendarDays,
     CalendarPlus,
+    Check,
     Clock,
+    Copy,
     Download,
     ExternalLink,
     Eye,
     Image as ImageIcon,
     MapPin,
+    Search,
     UserRound,
+    X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 interface SchedulesPageProps {
     schedules: PublicScheduleItem[];
@@ -41,6 +48,9 @@ interface SchedulesPageProps {
 
 export default function PublicSchedules({ schedules = [], meta }: SchedulesPageProps) {
     const [activeType, setActiveType] = useState<'all' | 'rutin' | 'spesial' | 'dauroh'>('all');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedSpeaker, setSelectedSpeaker] = useState<string>('all');
+    const [copiedId, setCopiedId] = useState<number | null>(null);
     const [selected, setSelected] = useState<PublicScheduleItem | null>(null);
     const [nowMs] = useState<number>(() => Date.now());
 
@@ -54,14 +64,48 @@ export default function PublicSchedules({ schedules = [], meta }: SchedulesPageP
         [schedules],
     );
 
-    const visible = useMemo(
-        () =>
-            sortSchedulesWithHighlight(
-                schedules.filter((s) => activeType === 'all' || s.type === activeType),
-                nowMs,
-            ),
-        [schedules, activeType, nowMs],
+    const speakers = useMemo(() => {
+        const map = new Map<string, number>();
+        for (const s of schedules) {
+            const sp = (s.speaker ?? '').trim();
+            if (sp) map.set(sp, (map.get(sp) ?? 0) + 1);
+        }
+        return Array.from(map.entries())
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'id'))
+            .map(([name, count]) => ({ name, count }));
+    }, [schedules]);
+
+    const visible = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return sortSchedulesWithHighlight(
+            schedules.filter((s) => {
+                if (activeType !== 'all' && s.type !== activeType) return false;
+                if (selectedSpeaker !== 'all' && (s.speaker ?? '').trim() !== selectedSpeaker) return false;
+                if (q) {
+                    const hay = `${s.title} ${s.speaker ?? ''} ${s.kitab ?? ''} ${s.location ?? ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            }),
+            nowMs,
+        );
+    }, [schedules, activeType, selectedSpeaker, searchQuery, nowMs]);
+
+    const eventJsonLd = useMemo(
+        () => JSON.stringify(buildScheduleJsonLd(schedules, nowMs)),
+        [schedules, nowMs],
     );
+
+    const handleCopyWa = async (item: PublicScheduleItem) => {
+        try {
+            await navigator.clipboard.writeText(formatScheduleWaText(item));
+            setCopiedId(item.id);
+            toast.success('Info kajian siap kirim ke WhatsApp berhasil disalin!');
+            setTimeout(() => setCopiedId((prev) => (prev === item.id ? null : prev)), 2000);
+        } catch {
+            toast.error('Gagal menyalin teks.');
+        }
+    };
 
     const tabs: Array<{ key: 'all' | 'rutin' | 'spesial' | 'dauroh'; label: string }> = [
         { key: 'all', label: 'Semua' },
@@ -75,6 +119,7 @@ export default function PublicSchedules({ schedules = [], meta }: SchedulesPageP
             <Head title={meta?.title || 'Jadwal Kajian & Dauroh'}>
                 <meta head-key="description" name="description" content={meta?.description || ''} />
             </Head>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: eventJsonLd }} />
 
             {/* Hero */}
             <section className="bg-brand-deep kis-arch-pattern text-brand-deep-foreground border-gold/25 border-b py-12 sm:py-16">
@@ -98,34 +143,94 @@ export default function PublicSchedules({ schedules = [], meta }: SchedulesPageP
             {/* Filters + Grid */}
             <section className="py-10 sm:py-14">
                 <Container className="max-w-6xl">
-                    <div className="flex flex-wrap items-center gap-2">
-                        {tabs.map((tab) => {
-                            const active = activeType === tab.key;
-                            return (
-                                <button
-                                    key={tab.key}
-                                    type="button"
-                                    onClick={() => setActiveType(tab.key)}
-                                    className={cn(
-                                        'inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm',
-                                        active
-                                            ? 'border-primary bg-primary text-primary-foreground'
-                                            : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',
-                                    )}
-                                >
-                                    <span>{tab.label}</span>
-                                    <span
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {tabs.map((tab) => {
+                                const active = activeType === tab.key;
+                                return (
+                                    <button
+                                        key={tab.key}
+                                        type="button"
+                                        onClick={() => setActiveType(tab.key)}
                                         className={cn(
-                                            'rounded-full px-1.5 py-0.5 text-[10px] tabular-nums',
-                                            active ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground',
+                                            'inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                                            active
+                                                ? 'border-primary bg-primary text-primary-foreground'
+                                                : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',
                                         )}
                                     >
-                                        {counts[tab.key]}
-                                    </span>
+                                        <span>{tab.label}</span>
+                                        <span
+                                            className={cn(
+                                                'rounded-full px-1.5 py-0.5 text-[10px] tabular-nums',
+                                                active ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground',
+                                            )}
+                                        >
+                                            {counts[tab.key]}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="relative w-full lg:w-72">
+                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Cari judul, kitab, pemateri..."
+                                className="border-border bg-card text-foreground placeholder:text-muted-foreground w-full rounded-full border py-2 pr-9 pl-10 text-xs focus:border-[var(--primary)] focus:outline-none sm:text-sm"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    aria-label="Hapus pencarian"
+                                    onClick={() => setSearchQuery('')}
+                                    className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer p-1"
+                                >
+                                    <X className="size-3.5" />
                                 </button>
-                            );
-                        })}
+                            )}
+                        </div>
                     </div>
+
+                    {speakers.length > 0 && (
+                        <div className="custom-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
+                            <button
+                                type="button"
+                                onClick={() => setSelectedSpeaker('all')}
+                                className={cn(
+                                    'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                                    selectedSpeaker === 'all'
+                                        ? 'border-primary/60 bg-primary/10 text-primary'
+                                        : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                                )}
+                            >
+                                Semua Pemateri
+                            </button>
+                            {speakers.map((sp) => {
+                                const active = selectedSpeaker === sp.name;
+                                return (
+                                    <button
+                                        key={sp.name}
+                                        type="button"
+                                        onClick={() => setSelectedSpeaker(active ? 'all' : sp.name)}
+                                        className={cn(
+                                            'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                                            active
+                                                ? 'border-primary/60 bg-primary/10 text-primary'
+                                                : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                                        )}
+                                    >
+                                        <UserRound className="size-3" />
+                                        <span>{sp.name}</span>
+                                        <span className="opacity-70">({sp.count})</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
 
                     {visible.length === 0 ? (
                         <div className="border-border bg-card mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-16 text-center">
@@ -264,33 +369,46 @@ export default function PublicSchedules({ schedules = [], meta }: SchedulesPageP
 
                                             {/* Calendar reminder actions */}
                                             <div
-                                                className="border-border/70 mt-auto flex flex-wrap items-center gap-2 border-t pt-4"
+                                                className="border-border/70 mt-auto flex flex-nowrap items-center gap-1.5 border-t pt-4"
                                                 onClick={(e) => e.stopPropagation()}
                                             >
                                                 <button
                                                     type="button"
                                                     onClick={() => setSelected(item)}
-                                                    className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors"
+                                                    className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors"
                                                 >
-                                                    <Eye className="size-3.5" /> Detail
+                                                    <Eye className="size-3.5 shrink-0" /> Detail
                                                 </button>
                                                 <a
                                                     href={getGoogleCalendarUrl(item)}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors"
+                                                    title="Simpan ke Google Calendar"
+                                                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors"
                                                 >
-                                                    <CalendarPlus className="size-3.5" />
-                                                    Google Calendar
+                                                    <CalendarPlus className="size-3.5 shrink-0" />
+                                                    <span className="truncate">G. Calendar</span>
                                                 </a>
                                                 <a
                                                     href={getIcsUrl(item)}
-                                                    className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors"
+                                                    className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 py-2 text-xs font-semibold transition-colors"
                                                     title="Unduh file .ics (Apple Calendar / Android / Outlook) dengan pengingat 30 menit"
                                                 >
-                                                    <Download className="size-3.5" />
+                                                    <Download className="size-3.5 shrink-0" />
                                                     .ICS
                                                 </a>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopyWa(item)}
+                                                    title="Salin teks pengumuman siap kirim ke WhatsApp"
+                                                    className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border p-2 text-xs font-semibold transition-colors"
+                                                >
+                                                    {copiedId === item.id ? (
+                                                        <Check className="size-3.5 text-emerald-600" />
+                                                    ) : (
+                                                        <Copy className="size-3.5" />
+                                                    )}
+                                                </button>
                                             </div>
                                         </div>
                                     </article>

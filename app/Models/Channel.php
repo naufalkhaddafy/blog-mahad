@@ -10,6 +10,7 @@ class Channel extends Model
 {
     protected $casts = [
         'status' => ChannelStatus::class,
+        'auto_record' => 'boolean',
     ];
 
 

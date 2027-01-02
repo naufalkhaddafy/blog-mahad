@@ -18,6 +18,7 @@ class CreateBackupJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public const STATUS_CACHE_KEY = 'backup:job:status:v1';
+    public const KEEP_LATEST_BACKUPS = 4;
 
     public int $timeout = 900;
     public int $tries = 1;
@@ -75,6 +76,9 @@ class CreateBackupJob implements ShouldQueue
                 'requested_by' => $this->requestedBy,
             ]);
 
+            $keepCount = \App\Models\SiteSetting::getBackupConfig()['retention_count'] ?? self::KEEP_LATEST_BACKUPS;
+            $this->pruneOldBackups($keepCount);
+
             try {
                 ActivityLog::create([
                     'user_id' => $this->requestedBy,
@@ -120,6 +124,29 @@ class CreateBackupJob implements ShouldQueue
             'error' => $exception?->getMessage() ?? 'Backup job berhenti tidak terduga.',
             'requested_by' => $this->requestedBy,
         ]);
+    }
+
+    private function pruneOldBackups(int $keep): void
+    {
+        try {
+            $dir = storage_path('app/private/backups');
+            if (! is_dir($dir)) {
+                return;
+            }
+            $files = glob($dir . '/backup_*.tar.gz') ?: [];
+            if (count($files) <= $keep) {
+                return;
+            }
+            usort($files, fn ($a, $b) => filemtime($b) <=> filemtime($a));
+            foreach (array_slice($files, $keep) as $oldFile) {
+                if (is_file($oldFile)) {
+                    @unlink($oldFile);
+                    Log::info('Pruned old backup archive: ' . basename($oldFile));
+                }
+            }
+        } catch (Throwable $e) {
+            Log::warning('Failed to prune old backups: ' . $e->getMessage());
+        }
     }
 
     private function setStatus(array $payload): void

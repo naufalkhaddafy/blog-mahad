@@ -87,6 +87,18 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
         );
     };
 
+    const handleBulkNormalizeTitle = () => {
+        if (selectedIds.length === 0) return;
+        router.post(
+            '/recordings/bulk-normalize-title',
+            { ids: selectedIds },
+            {
+                preserveScroll: true,
+                onSuccess: () => setSelectedIds([]),
+            },
+        );
+    };
+
     const toggleSelectAll = (checked: boolean) => {
         if (checked) {
             setSelectedIds(items.map((item: any) => item.id));
@@ -527,6 +539,9 @@ const Index = ({ recordings, channels = [], filters = {} }: { recordings: any; c
                                 </Button>
                                 <Button size="sm" variant="outline" onClick={() => handleBulkPublish(false)}>
                                     Jadikan Draft
+                                </Button>
+                                <Button size="sm" variant="outline" onClick={handleBulkNormalizeTitle}>
+                                    Rapikan Judul
                                 </Button>
                                 <Button size="sm" variant="destructive" onClick={handleBulkDelete}>
                                     Hapus Terpilih

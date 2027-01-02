@@ -20,6 +20,7 @@ class ChannelResource extends JsonResource
             "name" => $this->name ?? $this['name'],
             "description" => $this->description ?? $this['description'],
             "status" => $this->status ?? $this['status'],
+            "auto_record" => (bool) ($this->auto_record ?? ($this['auto_record'] ?? true)),
             "url" => $this->url ?? $this['url'],
             "image" =>  isset($this->image) ?
                 (Storage::disk('public')->exists($this->image)

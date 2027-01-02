@@ -5,8 +5,14 @@
     <url>
         <loc>{{ url('/') }}</loc>
         <lastmod>{{ $fixedDate->toAtomString() }}</lastmod>
-        <changefreq>monthly</changefreq>
+        <changefreq>daily</changefreq>
         <priority>1.0</priority>
+    </url>
+    <url>
+        <loc>{{ url('/jadwal-kajian') }}</loc>
+        <lastmod>{{ $fixedDate->toAtomString() }}</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
     </url>
     <url>
         <loc>{{ url('/belajar-islam?category=info-taklim') }}</loc>

@@ -31,6 +31,7 @@ class ChannelController extends Controller
             'description' => $request->description,
             'url' => $request->url,
             'status' => $request->status,
+            'auto_record' => $request->boolean('auto_record', true),
             'image' => $imagePath,
         ]);
 
@@ -57,6 +58,7 @@ class ChannelController extends Controller
             'description' => $request->description,
             'url' => $request->url,
             'status' => $request->status,
+            'auto_record' => $request->has('auto_record') ? $request->boolean('auto_record') : (bool) $channel->auto_record,
             'image' => $imagePath,
         ]);
 
@@ -91,6 +93,25 @@ class ChannelController extends Controller
         }
 
         flashMessage('Success', "Berhasil mengubah Channel Radio");
+
+        return back();
+    }
+
+    public function toggleAutoRecord(Channel $channel)
+    {
+        $channel->update(['auto_record' => ! $channel->auto_record]);
+
+        \App\Models\ActivityLog::record(
+            'channel.auto_record',
+            ($channel->auto_record ? 'Mengaktifkan' : 'Menonaktifkan') . " auto-record channel {$channel->name}",
+            'Channel',
+            $channel->id,
+        );
+
+        flashMessage(
+            'Success',
+            'Auto-record ' . ($channel->auto_record ? 'diaktifkan' : 'dinonaktifkan') . " untuk {$channel->name}",
+        );
 
         return back();
     }
@@ -131,6 +152,7 @@ class ChannelController extends Controller
                 'channel_url' => $channel->url,
                 'channel_image' => $channel->image,
                 'channel_status' => $channelStatus,
+                'auto_record' => (bool) $channel->auto_record,
                 'streamstatus' => $streamStatus,
                 'currentlisteners' => (int) ($data['currentlisteners'] ?? 0),
                 'peaklisteners' => isset($data['peaklisteners']) ? (int) $data['peaklisteners'] : null,

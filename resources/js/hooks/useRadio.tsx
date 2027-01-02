@@ -7,6 +7,7 @@ export type channelParams = {
     url?: string;
     description?: string;
     status?: string;
+    auto_record?: boolean;
     image?: string;
     type?: 'live' | 'recording';
     file_path?: string;

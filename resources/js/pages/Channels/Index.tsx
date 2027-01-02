@@ -49,6 +49,7 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
         image: '',
         description: '',
         status: 'record',
+        auto_record: true,
     });
 
     useEffect(() => {
@@ -58,6 +59,7 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
             name: selectEditChannel?.name || '',
             url: selectEditChannel?.url || '',
             status: selectEditChannel?.status || 'record',
+            auto_record: selectEditChannel?.auto_record ?? true,
             image: selectEditChannel?.image || '',
             description: selectEditChannel?.description || '',
         });
@@ -88,7 +90,11 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
         );
     };
     const handleChannelActive = (id: number, status: string) => {
-        router.post('/channels/change-status', { id: id, status: status });
+        router.post('/channels/change-status', { id: id, status: status }, { preserveScroll: true });
+    };
+
+    const handleToggleAutoRecord = (id: number) => {
+        router.post(`/channels/${id}/toggle-auto-record`, {}, { preserveScroll: true });
     };
 
     return (
@@ -99,7 +105,7 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
                     title="Pengaturan Channel Radio"
                     description="Kelola Channel Radio disini"
                 />
-                <div className="max-w-5xl">
+                <div className="max-w-6xl">
                     <div className="w-full rounded-xl border p-4 shadow xl:col-span-4">
                         <div className="mb-6">
                             <Button
@@ -186,6 +192,22 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
                                             />
                                         </div>
 
+                                        <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                                            <div>
+                                                <Label htmlFor="form-auto-record" className="text-sm font-medium">
+                                                    Auto Record saat Live
+                                                </Label>
+                                                <p className="text-muted-foreground text-xs">
+                                                    Rekam siaran otomatis ketika channel terdeteksi LIVE / ONAIR.
+                                                </p>
+                                            </div>
+                                            <Switch
+                                                id="form-auto-record"
+                                                checked={Boolean(data.auto_record)}
+                                                onCheckedChange={(checked) => setData('auto_record', checked)}
+                                            />
+                                        </div>
+
                                         <div>
                                             <Button type="submit" disabled={processing}>
                                                 {processing && (
@@ -216,10 +238,8 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
                                             />
                                             <div className="flex items-center gap-2 px-5 md:hidden">
                                                 <Switch
-                                                    id="status-live"
-                                                    defaultChecked={
-                                                        item.status === 'live' ? true : false
-                                                    }
+                                                    id={`status-live-m-${item.id}`}
+                                                    checked={item.status === 'live'}
                                                     onCheckedChange={(checked) =>
                                                         handleChannelActive(
                                                             item.id,
@@ -227,7 +247,7 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
                                                         )
                                                     }
                                                 />
-                                                <Label htmlFor="status-live">Live</Label>
+                                                <Label htmlFor={`status-live-m-${item.id}`}>Live</Label>
                                             </div>
 
                                             <div className="w-full min-w-56 px-5">
@@ -245,12 +265,10 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
                                                 </a>
                                                 <div className="text-sm">{item.description}</div>
                                             </div>
-                                            <div className="hidden items-center gap-2 md:flex">
+                                            <div className="hidden items-center gap-2 whitespace-nowrap md:flex">
                                                 <Switch
-                                                    id="status-live"
-                                                    defaultChecked={
-                                                        item.status === 'live' ? true : false
-                                                    }
+                                                    id={`status-live-${item.id}`}
+                                                    checked={item.status === 'live'}
                                                     onCheckedChange={(checked) =>
                                                         handleChannelActive(
                                                             item.id,
@@ -258,14 +276,20 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
                                                         )
                                                     }
                                                 />
-                                                <Label htmlFor="status-live">Live</Label>
+                                                <Label htmlFor={`status-live-${item.id}`}>Live</Label>
                                             </div>
-                                            <div className="mx-8 flex items-center gap-2 lg:mx-0">
+                                            <div className="flex items-center gap-2 whitespace-nowrap">
                                                 <Switch
-                                                    id="status-active"
-                                                    defaultChecked={
-                                                        item.status !== 'unactive' ? true : false
-                                                    }
+                                                    id={`auto-record-${item.id}`}
+                                                    checked={item.auto_record !== false}
+                                                    onCheckedChange={() => handleToggleAutoRecord(item.id)}
+                                                />
+                                                <Label htmlFor={`auto-record-${item.id}`}>Auto Record</Label>
+                                            </div>
+                                            <div className="mx-4 flex items-center gap-2 whitespace-nowrap lg:mx-0">
+                                                <Switch
+                                                    id={`status-active-${item.id}`}
+                                                    checked={item.status !== 'unactive'}
                                                     onCheckedChange={(checked) =>
                                                         handleChannelActive(
                                                             item.id,
@@ -273,7 +297,7 @@ const Index = ({ channels }: { channels: channelParams[] }) => {
                                                         )
                                                     }
                                                 />
-                                                <Label htmlFor="status-active">Aktif Siaran</Label>
+                                                <Label htmlFor={`status-active-${item.id}`}>Aktif Siaran</Label>
                                             </div>
                                             <div className="p-5">
                                                 <DropdownMenu>

@@ -20,6 +20,7 @@ class SiteSettingController extends Controller
         return Inertia::render('settings/site', [
             'settings' => SiteSetting::allCached(),
             'aiSettings' => $isSuperAdmin ? SiteSetting::getAiPublicMeta() : null,
+            'backupSettings' => $isSuperAdmin ? SiteSetting::getBackupConfig() : null,
             'canManageAi' => $isSuperAdmin,
         ]);
     }
@@ -116,5 +117,29 @@ class SiteSettingController extends Controller
         } catch (\Throwable $e) {
             return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
         }
+    }
+
+    public function updateBackup(Request $request)
+    {
+        $validated = $request->validate([
+            'auto_enabled' => 'boolean',
+            'frequency' => 'required|in:daily,weekly,monthly',
+            'day_of_week' => 'required|integer|min:0|max:6',
+            'time_wita' => ['required', 'regex:/^\d{2}:\d{2}$/'],
+            'include_recordings' => 'boolean',
+            'retention_count' => 'required|integer|min:1|max:30',
+        ]);
+
+        SiteSetting::saveBackupConfig($validated);
+
+        ActivityLog::record(
+            'settings.backup_update',
+            'Memperbarui pengaturan backup otomatis (' . $validated['frequency'] . ', ' . $validated['time_wita'] . ' WITA, retensi ' . $validated['retention_count'] . ')',
+            'SiteSetting',
+        );
+
+        flashMessage('Success', 'Pengaturan backup otomatis berhasil disimpan.');
+
+        return back();
     }
 }

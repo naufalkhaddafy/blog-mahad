@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
     formatScheduleDate,
+    formatScheduleWaText,
     getGoogleCalendarUrl,
     getIcsUrl,
     getScheduleImageUrl,
@@ -13,13 +14,17 @@ import {
     BookOpen,
     CalendarDays,
     CalendarPlus,
+    Check,
     Clock,
+    Copy,
     Download,
     ExternalLink,
     Image as ImageIcon,
     MapPin,
     UserRound,
 } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 
 export function ScheduleDetailDialog({
     schedule,
@@ -28,7 +33,20 @@ export function ScheduleDetailDialog({
     schedule: PublicScheduleItem | null;
     onOpenChange: (open: boolean) => void;
 }) {
+    const [copied, setCopied] = useState(false);
+
     if (!schedule) return null;
+
+    const handleCopyWa = async () => {
+        try {
+            await navigator.clipboard.writeText(formatScheduleWaText(schedule));
+            setCopied(true);
+            toast.success('Info kajian siap kirim ke WhatsApp berhasil disalin!');
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            toast.error('Gagal menyalin teks.');
+        }
+    };
 
     const imageUrl = getScheduleImageUrl(schedule);
     const downloadName = `${schedule.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'poster-kajian'}`;
@@ -145,24 +163,39 @@ export function ScheduleDetailDialog({
                         </div>
                     )}
 
-                    {/* Calendar Reminder Actions */}
-                    <div className="border-border/70 flex flex-wrap items-center gap-2 border-t pt-4">
+                    {/* Calendar Reminder & Share Actions */}
+                    <div className="border-border/70 flex flex-nowrap items-center gap-2 border-t pt-4">
                         <a
                             href={getGoogleCalendarUrl(schedule)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-semibold transition-colors sm:text-sm"
+                            title="Simpan ke Google Calendar"
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm"
                         >
-                            <CalendarPlus className="size-4" />
-                            Simpan ke Google Calendar
+                            <CalendarPlus className="size-4 shrink-0" />
+                            <span className="truncate">Google Calendar</span>
                         </a>
                         <a
                             href={getIcsUrl(schedule)}
-                            className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex items-center justify-center gap-1.5 rounded-lg border px-4 py-2.5 text-xs font-semibold transition-colors sm:text-sm"
+                            title="Unduh file pengingat .ICS"
+                            className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm"
                         >
-                            <Download className="size-4" />
-                            Unduh .ICS
+                            <Download className="size-4 shrink-0" />
+                            .ICS
                         </a>
+                        <button
+                            type="button"
+                            onClick={handleCopyWa}
+                            title="Salin info kajian siap kirim ke WhatsApp"
+                            className="border-border bg-background text-foreground hover:border-primary hover:text-primary inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm"
+                        >
+                            {copied ? (
+                                <Check className="size-4 shrink-0 text-emerald-600" />
+                            ) : (
+                                <Copy className="size-4 shrink-0" />
+                            )}
+                            <span>{copied ? 'Disalin!' : 'Salin WA'}</span>
+                        </button>
                     </div>
                 </div>
             </DialogContent>

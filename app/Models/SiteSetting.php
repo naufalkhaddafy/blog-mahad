@@ -22,6 +22,15 @@ class SiteSetting extends Model
         'ai_system_prompt',
     ];
 
+    public const BACKUP_KEYS = [
+        'backup_auto_enabled',
+        'backup_frequency',
+        'backup_day_of_week',
+        'backup_time_wita',
+        'backup_include_recordings',
+        'backup_retention_count',
+    ];
+
     protected $fillable = ['key', 'value', 'group'];
 
     public static function defaults(): array
@@ -54,8 +63,8 @@ class SiteSetting extends Model
                     return $defaults;
                 }
                 $stored = self::query()
-                    ->where('group', '!=', 'ai')
-                    ->whereNotIn('key', self::AI_KEYS)
+                    ->whereNotIn('group', ['ai', 'backup'])
+                    ->whereNotIn('key', array_merge(self::AI_KEYS, self::BACKUP_KEYS))
                     ->pluck('value', 'key')
                     ->all();
                 return array_merge($defaults, array_map(fn ($v) => $v ?? '', $stored));
@@ -74,7 +83,7 @@ class SiteSetting extends Model
     public static function setMany(array $values, string $group = 'general'): void
     {
         foreach ($values as $key => $value) {
-            if (in_array($key, self::AI_KEYS, true)) {
+            if (in_array($key, self::AI_KEYS, true) || in_array($key, self::BACKUP_KEYS, true)) {
                 continue;
             }
             self::updateOrCreate(
@@ -127,6 +136,82 @@ class SiteSetting extends Model
             'api_key' => $apiKey,
             'system_prompt' => trim((string) ($rows['ai_system_prompt'] ?? '')),
         ];
+    }
+
+    /**
+     * Automated backup configuration (server-side / super-admin only).
+     *
+     * @return array{auto_enabled: bool, frequency: string, day_of_week: int, time_wita: string, include_recordings: bool, retention_count: int}
+     */
+    public static function getBackupConfig(): array
+    {
+        $defaults = [
+            'auto_enabled' => true,
+            'frequency' => 'weekly',
+            'day_of_week' => 0, // 0 = Sunday (Ahad)
+            'time_wita' => '02:00',
+            'include_recordings' => false,
+            'retention_count' => 4,
+        ];
+
+        try {
+            if (!Schema::hasTable('site_settings')) {
+                return $defaults;
+            }
+            $rows = self::query()->whereIn('key', self::BACKUP_KEYS)->pluck('value', 'key')->all();
+        } catch (\Throwable $e) {
+            return $defaults;
+        }
+
+        $freq = (string) ($rows['backup_frequency'] ?? $defaults['frequency']);
+        if (!in_array($freq, ['daily', 'weekly', 'monthly'], true)) {
+            $freq = 'weekly';
+        }
+
+        $dow = (int) ($rows['backup_day_of_week'] ?? $defaults['day_of_week']);
+        $dow = max(0, min(6, $dow));
+
+        $time = (string) ($rows['backup_time_wita'] ?? $defaults['time_wita']);
+        if (!preg_match('/^\d{2}:\d{2}$/', $time)) {
+            $time = '02:00';
+        }
+
+        $retention = (int) ($rows['backup_retention_count'] ?? $defaults['retention_count']);
+        $retention = max(1, min(30, $retention));
+
+        return [
+            'auto_enabled' => array_key_exists('backup_auto_enabled', $rows)
+                ? $rows['backup_auto_enabled'] === '1'
+                : $defaults['auto_enabled'],
+            'frequency' => $freq,
+            'day_of_week' => $dow,
+            'time_wita' => $time,
+            'include_recordings' => ($rows['backup_include_recordings'] ?? '0') === '1',
+            'retention_count' => $retention,
+        ];
+    }
+
+    public static function saveBackupConfig(array $data): void
+    {
+        $pairs = [
+            'backup_auto_enabled' => !empty($data['auto_enabled']) ? '1' : '0',
+            'backup_frequency' => in_array($data['frequency'] ?? 'weekly', ['daily', 'weekly', 'monthly'], true)
+                ? (string) $data['frequency']
+                : 'weekly',
+            'backup_day_of_week' => (string) max(0, min(6, (int) ($data['day_of_week'] ?? 0))),
+            'backup_time_wita' => preg_match('/^\d{2}:\d{2}$/', (string) ($data['time_wita'] ?? ''))
+                ? (string) $data['time_wita']
+                : '02:00',
+            'backup_include_recordings' => !empty($data['include_recordings']) ? '1' : '0',
+            'backup_retention_count' => (string) max(1, min(30, (int) ($data['retention_count'] ?? 4))),
+        ];
+
+        foreach ($pairs as $key => $value) {
+            self::updateOrCreate(
+                ['key' => $key],
+                ['value' => $value, 'group' => 'backup'],
+            );
+        }
     }
 
     /**

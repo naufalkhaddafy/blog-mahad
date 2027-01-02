@@ -32,6 +32,7 @@ class ChannelRequest extends FormRequest
             'url' => ['required', 'url',  $this->route('channel') ? Rule::unique('channels', 'url')->ignore($this->route('channel')->id) : Rule::unique('channels', 'url')],
             'image' => ['required', $image],
             'status' => ['required', Rule::in(ChannelStatus::cases())],
+            'auto_record' => ['nullable', 'boolean'],
         ];
     }
 

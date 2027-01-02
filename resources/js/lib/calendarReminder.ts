@@ -272,3 +272,105 @@ export const getScheduleTypeBadgeClass = (type: PublicScheduleItem['type']): str
     }
     return 'border-primary/40 bg-primary/10 text-primary';
 };
+
+/**
+ * Format a single schedule into a neat WhatsApp-ready announcement text.
+ */
+export const formatScheduleWaText = (item: PublicScheduleItem): string => {
+    const typeTag =
+        item.type === 'dauroh'
+            ? 'DAUROH ILMIAH'
+            : item.type === 'spesial'
+              ? 'KAJIAN SPESIAL'
+              : 'KAJIAN RUTIN';
+
+    const lines = [
+        `*${typeTag}*`,
+        `*${item.title}*`,
+        '',
+        item.speaker ? `Pemateri: ${item.speaker}` : '',
+        item.kitab ? `Kitab: ${item.kitab}` : '',
+        `Hari/Tanggal: ${formatScheduleDate(item)}`,
+        item.start_time || item.end_time
+            ? `Waktu: ${item.start_time || '?'} – ${item.end_time || 'Selesai'} WITA`
+            : '',
+        item.location ? `Tempat: ${item.location}` : '',
+        item.maps_url ? `Lokasi (Maps): ${item.maps_url}` : '',
+        item.notes ? `\nCatatan: ${item.notes}` : '',
+        '',
+        'Info lengkap & pengingat kalender: https://kajianislamsangatta.com/jadwal-kajian',
+        "Barakallahu fiikum — Kajian Islam Sangatta (Ma'had Ibnu Katsir)",
+    ];
+
+    return lines.filter((line, idx) => line !== '' || (idx > 0 && lines[idx - 1] !== '')).join('\n').trim();
+};
+
+/**
+ * Build Schema.org Event ItemList JSON-LD for upcoming/active schedules.
+ */
+export const buildScheduleJsonLd = (schedules: PublicScheduleItem[], nowMs: number = Date.now()) => {
+    const active = schedules
+        .filter((s) => getScheduleHighlightState(s, nowMs) !== 'past')
+        .slice(0, 15);
+
+    const formatWitaIso = (d: Date) => {
+        const wita = new Date(d.getTime() + 8 * 3600 * 1000);
+        return `${wita.getUTCFullYear()}-${pad2(wita.getUTCMonth() + 1)}-${pad2(wita.getUTCDate())}T${pad2(wita.getUTCHours())}:${pad2(wita.getUTCMinutes())}:00+08:00`;
+    };
+
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'Jadwal Kajian & Dauroh — Kajian Islam Sangatta',
+        itemListElement: active.map((item, idx) => {
+            const { start, end } = resolveStartEndUtc(item, nowMs);
+            const img = getScheduleImageUrl(item);
+            const absImg = img && /^https?:\/\//i.test(img)
+                ? img
+                : img
+                  ? `https://kajianislamsangatta.com${img.startsWith('/') ? img : `/${img}`}`
+                  : 'https://kajianislamsangatta.com/assets/logo-kis-share-new.png';
+
+            return {
+                '@type': 'ListItem',
+                position: idx + 1,
+                item: {
+                    '@type': 'Event',
+                    name: item.title,
+                    startDate: formatWitaIso(start),
+                    endDate: formatWitaIso(end),
+                    eventStatus: 'https://schema.org/EventScheduled',
+                    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+                    image: [absImg],
+                    description: [
+                        item.speaker ? `Pemateri: ${item.speaker}` : '',
+                        item.kitab ? `Kitab: ${item.kitab}` : '',
+                        item.notes ?? '',
+                    ]
+                        .filter(Boolean)
+                        .join(' • ') || `Jadwal ${getScheduleTypeLabel(item.type)} di Sangatta.`,
+                    location: {
+                        '@type': 'Place',
+                        name: item.location || "Ma'had Ibnu Katsir Sangatta",
+                        address: {
+                            '@type': 'PostalAddress',
+                            streetAddress: item.location || 'Jl. Sawito Pinrang Kanal 3',
+                            addressLocality: 'Sangatta Utara',
+                            addressRegion: 'Kalimantan Timur',
+                            addressCountry: 'ID',
+                        },
+                        ...(item.maps_url ? { hasMap: item.maps_url } : {}),
+                    },
+                    ...(item.speaker
+                        ? { performer: { '@type': 'Person', name: item.speaker } }
+                        : {}),
+                    organizer: {
+                        '@type': 'Organization',
+                        name: 'Kajian Islam Sangatta',
+                        url: 'https://kajianislamsangatta.com',
+                    },
+                },
+            };
+        }),
+    };
+};

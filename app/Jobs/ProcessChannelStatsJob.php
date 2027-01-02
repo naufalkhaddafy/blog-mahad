@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Channel;
+use App\Models\Recording;
 use App\Events\RadioUpdate;
 use App\Http\Resources\ChannelResource;
 use Illuminate\Bus\Queueable;
@@ -120,10 +121,13 @@ class ProcessChannelStatsJob implements ShouldQueue, ShouldBeUnique
         $statusChanged = ($channel->status?->value !== $newStatus);
 
         // Update hanya jika status berubah
-        // Update hanya jika status berubah
         if ($channel->status?->value !== $newStatus) {
             if ($newStatus == 'live') {
-                $this->startRecording($channel, $newTitle);
+                if ((bool) ($channel->auto_record ?? true)) {
+                    $this->startRecording($channel, $newTitle);
+                } else {
+                    Log::info("Auto-record nonaktif untuk channel {$channel->name}, melewati perekaman otomatis.");
+                }
 
                 Log::info('Webhook URL:', ['url' => config('services.n8n.webhook_url')]);
                 if (config('services.n8n.webhook_url')) {
@@ -144,22 +148,27 @@ class ProcessChannelStatsJob implements ShouldQueue, ShouldBeUnique
             $channel->update(['status' => $newStatus]);
             Log::info("Update status channel {$channel->name} dari {$channel->status?->value} ke {$newStatus}");
         } else {
-            // Jika tetap LIVE, pantau apakah proses FFMPEG mati
+            // Jika tetap LIVE, pantau judul dominan & proses FFMPEG
             if ($newStatus === 'live') {
-                $activeRecording = \App\Models\Recording::where('channel_id', $channel->id)->where('status', 'recording')->latest()->first();
-                if ($activeRecording && $activeRecording->ffmpeg_pid) {
-                    if (!$this->isProcessRunning($activeRecording->ffmpeg_pid)) {
-                        Log::warning("FFMPEG process {$activeRecording->ffmpeg_pid} died unexpectedly for {$channel->name}. Restarting recording...");
-                        
-                        $absolutePath = storage_path('app/public/' . $activeRecording->file_path);
-                        $size = file_exists($absolutePath) ? filesize($absolutePath) : 0;
-                        $activeRecording->update([
-                            'status' => 'completed',
-                            'file_size' => $size,
-                        ]);
-
-                        $this->startRecording($channel, $newTitle);
+                $activeRecording = Recording::where('channel_id', $channel->id)->where('status', 'recording')->latest()->first();
+                if ($activeRecording) {
+                    if (! $isOffline) {
+                        $this->recordTitleSample($activeRecording, $newTitle, $channel);
+                        $this->applyBestRecordingTitle($activeRecording, false);
                     }
+
+                    if ($activeRecording->ffmpeg_pid && ! $this->isProcessRunning($activeRecording->ffmpeg_pid)) {
+                        Log::warning("FFMPEG process {$activeRecording->ffmpeg_pid} died unexpectedly for {$channel->name}.");
+
+                        $this->finalizeRecording($activeRecording, $channel);
+
+                        if ((bool) ($channel->auto_record ?? true)) {
+                            $this->startRecording($channel, $newTitle);
+                        }
+                    }
+                } elseif ((bool) ($channel->auto_record ?? true)) {
+                    // Auto-record baru diaktifkan saat siaran sudah LIVE
+                    $this->startRecording($channel, $newTitle);
                 }
             }
         }
@@ -212,13 +221,20 @@ class ProcessChannelStatsJob implements ShouldQueue, ShouldBeUnique
         $timeString = now()->timezone('Asia/Makassar')->format('d M Y H:i \W\I\T\A');
         $finalTitle = $title ? ($title . ' - ' . $timeString) : ('Rekaman ' . $channel->name . ' ' . $timeString);
 
-        \App\Models\Recording::create([
+        $recording = Recording::create([
             'channel_id' => $channel->id,
             'title' => $finalTitle,
             'file_path' => $filePath,
             'status' => 'recording',
             'ffmpeg_pid' => $pid,
         ]);
+
+        try {
+            Redis::setex("shoutcast:recording:{$recording->id}:started_at_label", 43200, $timeString);
+            $this->recordTitleSample($recording, $title, $channel);
+        } catch (\Throwable $e) {
+            Log::warning("Gagal menyimpan tracking judul awal rekaman #{$recording->id}: {$e->getMessage()}");
+        }
 
         Log::info("Started recording channel {$channel->name} with PID {$pid}");
     }
@@ -256,17 +272,200 @@ class ProcessChannelStatsJob implements ShouldQueue, ShouldBeUnique
                 } else {
                     exec("kill -15 " . escapeshellarg($rec->ffmpeg_pid) . " >/dev/null 2>&1");
                 }
+                // Give ffmpeg a moment to flush the MP3 trailer before measuring size/duration
+                usleep(500000);
             }
-            
-            $absolutePath = storage_path('app/public/' . $rec->file_path);
-            $size = file_exists($absolutePath) ? filesize($absolutePath) : 0;
 
-            $rec->update([
-                'status' => 'completed',
-                'file_size' => $size,
-            ]);
+            $this->finalizeRecording($rec, $channel);
+        }
+    }
 
-            Log::info("Stopped recording for channel {$channel->name}. File size: {$size} bytes");
+    protected function finalizeRecording(Recording $rec, Channel $channel): void
+    {
+        $minDurationSeconds = 180; // Auto-delete recordings shorter than 3 minutes
+
+        $this->applyBestRecordingTitle($rec, true);
+
+        $absolutePath = storage_path('app/public/' . $rec->file_path);
+        $size = file_exists($absolutePath) ? (int) filesize($absolutePath) : 0;
+        $duration = $this->detectAudioDurationSeconds($absolutePath, $size);
+
+        if ($duration < $minDurationSeconds && ! $rec->is_published) {
+            $recId = $rec->id;
+            $recTitle = $rec->title;
+
+            if ($rec->file_path && file_exists($absolutePath)) {
+                @unlink($absolutePath);
+            }
+            $rec->delete();
+
+            Log::warning("Rekaman #{$recId} ({$channel->name} | {$recTitle}) otomatis dihapus karena durasi < 3 menit ({$duration}s, {$size} bytes).");
+            return;
+        }
+
+        $rec->update([
+            'status' => 'completed',
+            'file_size' => $size,
+            'duration' => $duration > 0 ? $duration : null,
+        ]);
+
+        Log::info("Stopped recording for channel {$channel->name}. File size: {$size} bytes | Duration: {$duration}s | Final title: {$rec->title}");
+    }
+
+    /**
+     * Detect audio duration via ffprobe, falling back to ~64kbps estimate (8000 B/s).
+     */
+    protected function detectAudioDurationSeconds(string $absolutePath, int $sizeBytes): int
+    {
+        if (file_exists($absolutePath) && $sizeBytes > 0) {
+            $cmd = 'ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 '
+                . escapeshellarg($absolutePath) . ' 2>/dev/null';
+            $out = trim((string) @shell_exec($cmd));
+            if ($out !== '' && is_numeric($out) && (float) $out > 0) {
+                return (int) round((float) $out);
+            }
+            return (int) round($sizeBytes / 8000);
+        }
+
+        return 0;
+    }
+
+    /**
+     * Filter out empty, offline/buffering placeholders, or bare channel/LIVE labels.
+     */
+    protected function isMeaningfulTitle(?string $title, Channel $channel): bool
+    {
+        if (! $title) {
+            return false;
+        }
+        $clean = trim((string) preg_replace('/\s+/', ' ', $title));
+        if (mb_strlen($clean) < 4) {
+            return false;
+        }
+
+        $lower = Str::lower($clean);
+        if (Str::contains($lower, ['radio offline', 'buffering', 'unknown', 'untitled'])) {
+            return false;
+        }
+
+        if (strcasecmp($clean, trim((string) $channel->name)) === 0) {
+            return false;
+        }
+
+        // Ignore bare "LIVE" / "ONAIR" tags with no actual topic
+        $stripped = trim((string) preg_replace('/\b(live|onair|on air)\b|[\s|\-:•—]+/iu', ' ', $clean));
+        if (mb_strlen($stripped) < 3) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Count how many minutes each meaningful title stays active during a recording session.
+     */
+    protected function recordTitleSample(Recording $recording, ?string $rawTitle, Channel $channel): void
+    {
+        if (! $this->isMeaningfulTitle($rawTitle, $channel)) {
+            return;
+        }
+
+        $clean = trim((string) preg_replace('/\s+/', ' ', (string) $rawTitle));
+        $statsKey = "shoutcast:recording:{$recording->id}:title_stats";
+
+        try {
+            $raw = Redis::get($statsKey);
+            $stats = $raw ? json_decode($raw, true) : [];
+            if (! is_array($stats)) {
+                $stats = [];
+            }
+
+            if (! isset($stats[$clean])) {
+                $stats[$clean] = ['count' => 0, 'last_seen' => 0];
+            }
+            $stats[$clean]['count'] = ((int) ($stats[$clean]['count'] ?? 0)) + 1;
+            $stats[$clean]['last_seen'] = time();
+
+            Redis::setex($statsKey, 43200, json_encode($stats));
+        } catch (\Throwable $e) {
+            Log::warning("Gagal merekam sampel judul rekaman #{$recording->id}: {$e->getMessage()}");
+        }
+    }
+
+    /**
+     * Pick the most dominant (highest active duration count) title;
+     * on tie, prefer the most recently seen title.
+     */
+    protected function pickBestTitle(Recording $recording): ?string
+    {
+        $statsKey = "shoutcast:recording:{$recording->id}:title_stats";
+
+        try {
+            $raw = Redis::get($statsKey);
+            $stats = $raw ? json_decode($raw, true) : [];
+            if (! is_array($stats) || empty($stats)) {
+                return null;
+            }
+
+            $bestTitle = null;
+            $bestCount = -1;
+            $bestLastSeen = -1;
+
+            foreach ($stats as $title => $meta) {
+                $count = (int) ($meta['count'] ?? 0);
+                $lastSeen = (int) ($meta['last_seen'] ?? 0);
+                if ($count > $bestCount || ($count === $bestCount && $lastSeen >= $bestLastSeen)) {
+                    $bestTitle = (string) $title;
+                    $bestCount = $count;
+                    $bestLastSeen = $lastSeen;
+                }
+            }
+
+            return $bestTitle;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Apply the dominant/latest title to the recording using its original start timestamp.
+     */
+    protected function applyBestRecordingTitle(Recording $recording, bool $cleanup = false): void
+    {
+        $statsKey = "shoutcast:recording:{$recording->id}:title_stats";
+        $labelKey = "shoutcast:recording:{$recording->id}:started_at_label";
+
+        $best = $this->pickBestTitle($recording);
+        if ($best !== null) {
+            $timeString = null;
+            try {
+                $timeString = Redis::get($labelKey);
+            } catch (\Throwable $e) {
+                $timeString = null;
+            }
+
+            if (! $timeString) {
+                $timeString = ($recording->created_at ?? now())
+                    ->timezone('Asia/Makassar')
+                    ->format('d M Y H:i \W\I\T\A');
+            }
+
+            $suffix = " - {$timeString}";
+            $maxTitleLen = max(10, 250 - mb_strlen($suffix));
+            $finalTitle = Str::limit($best, $maxTitleLen, '') . $suffix;
+
+            if ($recording->title !== $finalTitle) {
+                $recording->update(['title' => $finalTitle]);
+                Log::info("Updated recording #{$recording->id} title to dominant: {$finalTitle}");
+            }
+        }
+
+        if ($cleanup) {
+            try {
+                Redis::del($statsKey, $labelKey);
+            } catch (\Throwable $e) {
+                // ignore cleanup errors
+            }
         }
     }
 }

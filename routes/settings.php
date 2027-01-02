@@ -27,5 +27,6 @@ Route::middleware('auth')->group(function () {
         Route::put('settings/site/ai', [SiteSettingController::class, 'updateAi'])->name('settings.site.ai');
         Route::delete('settings/site/ai/key', [SiteSettingController::class, 'clearAiKey'])->name('settings.site.ai.clear');
         Route::post('settings/site/ai/test', [SiteSettingController::class, 'testAi'])->name('settings.site.ai.test');
+        Route::put('settings/site/backup', [SiteSettingController::class, 'updateBackup'])->name('settings.site.backup');
     });
 });

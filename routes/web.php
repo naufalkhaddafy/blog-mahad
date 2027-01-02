@@ -76,8 +76,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/users/{user}/toggle-suspend', [UserController::class, 'toggleSuspend'])->name('users.toggle-suspend')->middleware('role:super-admin');
     Route::resource('channels', ChannelController::class)->except('create', 'show', 'edit');
     Route::post('/channels/change-status', [ChannelController::class, 'status'])->name('channel.change.status');
+    Route::post('/channels/{channel}/toggle-auto-record', [ChannelController::class, 'toggleAutoRecord'])->name('channel.toggle.auto-record');
     Route::get('radio/live-stream', [ChannelController::class, 'liveStream'])->name('radio.live-stream');
     Route::post('/recordings/bulk-publish', [RecordingController::class, 'bulkPublish'])->name('recordings.bulk-publish');
+    Route::post('/recordings/bulk-normalize-title', [RecordingController::class, 'bulkNormalizeTitle'])->name('recordings.bulk-normalize-title');
     Route::delete('/recordings/bulk-delete', [RecordingController::class, 'bulkDestroy'])->name('recordings.bulk-destroy');
     Route::resource('recordings', RecordingController::class)->except('create', 'show');
     Route::post('/recordings/{recording}/trim', [RecordingController::class, 'trim'])->name('recordings.trim');
